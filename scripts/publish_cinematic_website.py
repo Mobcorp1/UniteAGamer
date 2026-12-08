@@ -14,19 +14,16 @@ from urllib.request import Request, urlopen
 SITE = "sites/unite-a-gamer"
 API = "https://firebasehosting.googleapis.com/v1beta1/"
 DOMAIN = "https://uniteagamer.com"
-BASE = "a70821ce42daa856d8e5b0a86302cac2114c0e70"
-REPLACEMENTS = ("index.html", "guides/index.html", "public-assets/site.css")
-ART = (
-    "arc-blueprints.webp", "arc-icon.webp", "arc-journey.webp",
-    "arc-landscape.webp", "arc-loadout.webp", "arc-planning.webp",
-    "arc-trading.webp", "cinematic-poster.webp", "gta-icon.webp",
-    "gta-panorama.webp", "gta-sunset.webp", "uag-cinematic.mp4",
+BASE = "a4c9b81f1d26a3ee3a57641dbcbba973069b5da7"
+REPLACEMENTS = ("index.html", "public-assets/uag-mark.png")
+FILES = REPLACEMENTS + (
+    "public-assets/uag-brand-mark.svg",
+    "public-assets/showcase/arc-icon-v2.webp",
 )
-FILES = REPLACEMENTS + tuple("public-assets/showcase/" + name for name in ART)
 
 
-def canonical_bytes(data):
-    return data.replace(b"\r\n", b"\n")
+def canonical_bytes(data, name):
+    return data.replace(b"\r\n", b"\n") if name.endswith((".html", ".css", ".svg")) else data
 
 
 def pack():
@@ -100,12 +97,12 @@ def publish(client):
         base = subprocess.check_output(["git", "show", BASE + ":web/" + name])
         actual = live_bytes(name)
         approved = (Path("web") / name).read_bytes()
-        if canonical_bytes(actual) not in (canonical_bytes(base), canonical_bytes(approved)):
+        if canonical_bytes(actual, name) not in (canonical_bytes(base, name), canonical_bytes(approved, name)):
             raise RuntimeError("Live content changed since approval: " + name)
     expected = dict(previous)
     expected.update(overlay)
     if expected == previous:
-        print("Approved redesign already present; no new release necessary.")
+        print("Approved branding correction already present; no new release necessary.")
         return
     print(f"Original deployment: {current}; preserving {len(previous)} original manifest paths.")
     created = api_json(client, "POST", SITE + "/versions", json={"config": source["config"]})
@@ -137,14 +134,14 @@ def publish(client):
     if live_version(client) != current:
         raise RuntimeError("Live deployment changed before release")
     released = api_json(client, "POST", SITE + "/releases",
-                        params={"versionName": version}, json={"message": "Approved UAG cinematic public website redesign (hosting only)"})
+                        params={"versionName": version}, json={"message": "Approved UAG website branding correction (hosting only)"})
     if released["version"]["name"] != version:
         raise RuntimeError("Unexpected release version")
     print(f"Released {version}; previous live version: {current}")
     for attempt in range(12):
         try:
-            if all(canonical_bytes(live_bytes(name)) == canonical_bytes((Path("web") / name).read_bytes()) for name in REPLACEMENTS):
-                print("Verified live homepage, guide index and stylesheet.")
+            if all(canonical_bytes(live_bytes(name), name) == canonical_bytes((Path("web") / name).read_bytes(), name) for name in FILES):
+                print("Verified live homepage and all three updated branding assets.")
                 return
         except OSError:
             pass

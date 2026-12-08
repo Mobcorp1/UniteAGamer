@@ -1,4 +1,4 @@
-name: UAG cinematic website - approved one-time hosting release
+name: UAG website branding - approved one-time hosting release
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   publish:
     # This approval only applies to this exact release, not future commits.
-    if: github.event.before == 'a70821ce42daa856d8e5b0a86302cac2114c0e70' && github.event.head_commit.message == 'Publish approved UAG cinematic website redesign'
+    if: github.event.before == 'a4c9b81f1d26a3ee3a57641dbcbba973069b5da7' && github.event.head_commit.message == 'Correct UAG parent brand and ARC Hub website icons'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
