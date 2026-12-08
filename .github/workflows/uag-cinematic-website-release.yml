@@ -1,0 +1,39 @@
+name: UAG cinematic website - approved one-time hosting release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/uag-cinematic-website-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uag-cinematic-one-time-hosting
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # This approval only applies to this exact release, not future commits.
+    if: github.event.before == 'a70821ce42daa856d8e5b0a86302cac2114c0e70' && github.event.head_commit.message == 'Publish approved UAG cinematic website redesign'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify public website source and install release dependencies
+        run: |
+          git diff --check HEAD^ HEAD
+          node scripts/test_research_material_calculator.js
+          python -m pip install 'google-auth[requests]>=2.35,<3'
+      - name: Publish only approved public-site files to existing Hosting version
+        env:
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
+        run: python scripts/publish_cinematic_website.py
