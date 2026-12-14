@@ -4925,3 +4925,23 @@ exports.notifyAutomaticTradingWatches = onDocumentCreated(
     }
   },
 );
+
+// Website beta registry is independent of account, trading and subscription data.
+const betaRegistration = require('./uag_beta_registration');
+const betaMailKey = defineSecret('UAG_BETA_RESEND_API_KEY');
+exports.uagBetaRegistration = onRequest({
+  region: 'us-central1', secrets: [betaMailKey], maxInstances: 5, timeoutSeconds: 30,
+}, async (req, res) => {
+  const apiKey = betaMailKey.value();
+  const service = betaRegistration.registrationService({
+    db,
+    rateSecret: () => apiKey,
+    sendMail: (mail) => betaRegistration.sendResend({
+      ...mail, apiKey, from: 'Unite A Gamer <contact@mobcorp.co.uk>',
+    }),
+  });
+  return betaRegistration.buildHandler(service)(req,res);
+});
+exports.uagBetaRegistrationCleanup = onSchedule({
+  region: 'us-central1', schedule: 'every day 03:00', timeZone: 'Europe/London',
+}, () => betaRegistration.cleanExpired(db));

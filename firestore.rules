@@ -1348,6 +1348,24 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Beta mailing records are exclusively handled by the server and authorised
+    // operational tooling. No website or signed-in client can query addresses.
+    match /uag_website_beta_subscriptions/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_pending/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_rate_limits/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_delivery_receipts/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_campaigns/{id} {
+      allow read, write: if false;
+    }
+
     match /wall_of_legends/{docId} {
       allow read: if isSignedIn();
       allow create, update, delete: if isAdminOrDev();

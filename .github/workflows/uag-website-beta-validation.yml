@@ -1,0 +1,58 @@
+name: UAG website beta registration validation
+
+on:
+  push:
+    branches: [codex/website-beta-registration]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/index.html'
+      - 'web/beta-preferences.html'
+      - 'web/public-assets/beta.*'
+      - 'web/privacy.html'
+      - 'functions/uag_beta_*.js'
+      - 'functions/tests/uag_beta_*'
+      - 'functions/index.js'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.github/workflows/uag-website-beta-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  beta-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate all Functions tests and syntax
+        run: |
+          node --check functions/index.js
+          node --check functions/uag_beta_registration.js
+          node --check functions/uag_beta_notify.js
+          node --check web/public-assets/beta.js
+          node --test functions/tests/*test.js
+      - name: Install test-only browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/uag-browser" playwright@1.54.2
+          "$RUNNER_TEMP/uag-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise responsive site and registration interactions
+        env:
+          NODE_PATH: ${{ runner.temp }}/uag-browser/node_modules
+        run: node functions/tests/uag_beta_browser_test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install test-only Firestore emulator tooling
+        run: npm install --prefix "$RUNNER_TEMP/uag-rules" firebase-tools@15.30.2 @firebase/rules-unit-testing@4 firebase@11
+      - name: Verify actual beta Firestore restrictions
+        env:
+          NODE_PATH: ${{ runner.temp }}/uag-rules/node_modules
+        run: |
+          "$RUNNER_TEMP/uag-rules/node_modules/.bin/firebase" emulators:exec --project demo-uag-beta --only firestore "node functions/tests/uag_beta_rules_emulator.cjs"
