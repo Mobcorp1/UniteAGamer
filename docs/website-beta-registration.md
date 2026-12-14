@@ -48,11 +48,7 @@ rate-limit records are removed by the scheduled cleanup.
 3. Deploy the reviewed Firestore rules only when they have been reconciled with
    live shared rules; the standard project workflow must not overwrite unrelated
    production rules. Do not change authentication, account, trading or billing data.
-4. Do not replace the running Flutter app with the public HTML-only source. If
-   using the standard Firebase Hosting deployment, first create/validate the full
-   Flutter web build, preserving every current app and public route. Verify the new
-   beta rewrite is before the existing catch-all. Deploy only Hosting after the
-   backend and sender have been verified.
+4. The dedicated **UAG website beta registration validation** workflow has a manual production mode on the main branch, guarded by `DEPLOY_UAG_BETA` and an owner-controlled smoke email. It checks the secret and live rules before deploying only the new functions/rules, sends one verification email, and publishes a Hosting overlay preserving the complete live Flutter build and all unrelated routes/configuration. It refuses if live homepage/privacy content or rules drift from the reviewed baseline. Do not publish public HTML as a replacement Flutter app.
 5. With a real address controlled by the owner, submit one test registration, verify
    delivery, click the confirmation button, check the active registry, send an
    owner-controlled sample beta notification, unsubscribe and verify removal.
