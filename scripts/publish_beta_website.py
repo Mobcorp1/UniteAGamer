@@ -17,6 +17,14 @@ import publish_cinematic_website as hosting
 
 PROJECT = "unite-a-gamer"
 BASE = "f0986948361a9bbb87e18527bebdb7e84fc783d3"
+MAIN_WITH_GTA_GUIDES = "ad43198f4d9e2f260bd45e416a60195995a1e5ac"
+BETA_BEFORE_GTA_GUIDES = "2f9501739b188f8174fdd9641581e44adbf416c3"
+GTA_GUIDE_PATHS = (
+    "/tools/gta-session-planner/index.html",
+    "/guides/gta-collectible-planning/index.html",
+    "/guides/gta-location-verification/index.html",
+    "/guides/gta-performance-rankings/index.html",
+)
 FILES = ("index.html", "privacy.html", "beta-preferences.html",
          "public-assets/beta.css", "public-assets/beta.js")
 REPLACE = ("index.html", "privacy.html")
@@ -50,10 +58,31 @@ def config_with_beta(config: dict, service_id: str) -> dict:
     return config
 
 
-def bundle():
+def selected_index(previous, live, original, newer, beta_original, beta_newer):
+    """Never introduce links to unpublished resources or remove existing links."""
+    known = (original, newer, beta_original, beta_newer)
+    if canonical(live) not in tuple(canonical(value) for value in known):
+        raise RuntimeError("Live homepage differs from both approved baselines")
+    has_guides = all(path in previous for path in GTA_GUIDE_PATHS)
+    if not has_guides and canonical(live) in (canonical(newer), canonical(beta_newer)):
+        raise RuntimeError("Live GTA guide links have missing Hosting assets; review before publication")
+    return beta_newer if has_guides else beta_original
+
+
+def candidate_files(index=None):
+    result = {name: Path("web", name).read_bytes() for name in FILES}
+    if index is not None:
+        result["index.html"] = index
+    return result
+
+
+def bundle(contents=None):
     manifest, compressed = {}, {}
+    contents = candidate_files() if contents is None else contents
+    if set(contents) != set(FILES):
+        raise RuntimeError("Unexpected release file set")
     for name in FILES:
-        data = Path("web", name).read_bytes()
+        data = contents[name]
         if not data:
             raise RuntimeError(f"Empty release asset: {name}")
         archive = gzip.compress(data, compresslevel=9, mtime=0)
@@ -107,7 +136,6 @@ def require_deployed_function(client):
 
 def publish(client):
     service_id = require_deployed_function(client)
-    overlay, compressed = bundle()
     current = hosting.live_version(client)
     if not current.startswith(hosting.SITE + "/versions/"):
         raise RuntimeError("Unexpected live Hosting site")
@@ -119,12 +147,16 @@ def publish(client):
         raise RuntimeError("The live manifest is missing required app/public files")
     if int(source.get("fileCount", len(previous))) != len(previous):
         raise RuntimeError("Incomplete live manifest")
-    for name in REPLACE:
-        original = subprocess.check_output(["git", "show", BASE + ":web/" + name])
-        actual = hosting.live_bytes(name)
-        approved = Path("web", name).read_bytes()
-        if canonical(actual) not in (canonical(original), canonical(approved)):
-            raise RuntimeError(f"Live content has changed since the approved base: {name}")
+    original_index = subprocess.check_output(["git", "show", BASE + ":web/index.html"])
+    updated_index = subprocess.check_output(["git", "show", MAIN_WITH_GTA_GUIDES + ":web/index.html"])
+    original_beta_index = subprocess.check_output(["git", "show", BETA_BEFORE_GTA_GUIDES + ":web/index.html"])
+    index = selected_index(previous, hosting.live_bytes("index.html"), original_index,
+                           updated_index, original_beta_index, Path("web/index.html").read_bytes())
+    contents = candidate_files(index)
+    original_privacy = subprocess.check_output(["git", "show", BASE + ":web/privacy.html"])
+    if canonical(hosting.live_bytes("privacy.html")) not in (canonical(original_privacy), canonical(contents["privacy.html"])):
+        raise RuntimeError("Live privacy content has changed since the approved base")
+    overlay, compressed = bundle(contents)
     expected = {**previous, **overlay}
     config = config_with_beta(source["config"], service_id)
     if expected == previous and config == source["config"]:
@@ -165,7 +197,7 @@ def publish(client):
     print(f"Released {version}; rollback version: {current}")
     for _ in range(12):
         try:
-            verified = all(canonical(hosting.live_bytes(name)) == canonical(Path("web", name).read_bytes()) for name in FILES)
+            verified = all(canonical(hosting.live_bytes(name)) == canonical(contents[name]) for name in FILES)
             if verified:
                 # Non-mutating validation: incorrect email must be rejected as JSON.
                 import requests

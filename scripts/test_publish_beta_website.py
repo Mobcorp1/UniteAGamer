@@ -1,6 +1,6 @@
 import unittest
 
-from publish_beta_website import config_with_beta, bundle, FILES
+from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS
 
 class OverlayTests(unittest.TestCase):
     def test_preserves_every_existing_setting_and_route(self):
@@ -19,6 +19,26 @@ class OverlayTests(unittest.TestCase):
                        {"headers":[{"glob":"/beta-preferences.html","headers":{"Cache-Control":"public"}}]}]:
             with self.assertRaises(RuntimeError):
                 config_with_beta(config,"uagbetaregistration")
+
+    def test_beta_only_overlay_preserves_unpublished_gta_resources(self):
+        old, new, beta, full = b'old', b'new', b'beta', b'full'
+        self.assertEqual(selected_index({}, old, old, new, beta, full), beta)
+        self.assertEqual(selected_index({}, beta, old, new, beta, full), beta)
+        existing = dict.fromkeys(GTA_GUIDE_PATHS, 'hash')
+        self.assertEqual(selected_index(existing, old, old, new, beta, full), full)
+        self.assertEqual(selected_index(existing, new, old, new, beta, full), full)
+        self.assertEqual(selected_index(existing, beta, old, new, beta, full), full)
+        with self.assertRaises(RuntimeError):
+            selected_index({}, new, old, new, beta, full)
+        with self.assertRaises(RuntimeError):
+            selected_index(existing, b'unreviewed', old, new, beta, full)
+
+    def test_bundle_uses_selected_homepage(self):
+        import gzip
+        contents=candidate_files(b'approved-beta-homepage')
+        manifest, blobs = bundle(contents)
+        self.assertEqual(gzip.decompress(blobs[manifest['/index.html']]),b'approved-beta-homepage')
+        self.assertEqual(set(manifest),{"/"+name for name in FILES})
 
     def test_bundles_only_five_approved_public_files(self):
         manifest,blobs=bundle()

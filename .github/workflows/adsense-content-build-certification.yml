@@ -5,6 +5,8 @@ on:
     paths:
       - 'web/**'
       - 'scripts/test_research_material_calculator.js'
+      - 'scripts/test_gta_session_planner.cjs'
+      - 'firebase.json'
       - '.github/workflows/adsense-content-build-certification.yml'
       - '.github/workflows/public-calculator-validation.yml'
   workflow_dispatch:
@@ -31,6 +33,8 @@ jobs:
           node-version: '22'
       - name: Certify original material calculator
         run: node scripts/test_research_material_calculator.js
+      - name: Certify GTA public planner and seller files
+        run: node --test scripts/test_gta_session_planner.cjs
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -79,6 +83,9 @@ jobs:
           grep -Fq '<meta name="google-adsense-account" content="ca-pub-2994575443987525">' build/web/tools/research-material-calculator/index.html
           grep -Fq 'https://uniteagamer.com/tools/research-material-calculator/' build/web/tools/research-material-calculator/index.html
           grep -Fq 'https://uniteagamer.com/' build/web/index.html
+          test -s build/web/app-ads.txt
+          cmp build/web/ads.txt build/web/app-ads.txt
+          node scripts/test_gta_session_planner.cjs --built
           echo 'All required AdSense and UAG original content artifacts are present.'
       - name: Prepare immutable release metadata
         run: dart run tool/prepare_web_release.dart --output build/web/version.json

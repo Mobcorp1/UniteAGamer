@@ -34,6 +34,10 @@ void main() {
     '/guides/arc-couplers/',
     '/guides/hand-drill/',
     '/tools/research-material-calculator/',
+    '/guides/gta-collectible-planning/',
+    '/guides/gta-performance-rankings/',
+    '/guides/gta-location-verification/',
+    '/tools/gta-session-planner/',
   ];
 
   String sourcePath(String urlPath) {
@@ -49,7 +53,7 @@ void main() {
     return 'web${urlPath}index.html';
   }
 
-  test('all 28 URLs point to verified custom domain', () {
+  test('all public sitemap URLs point to verified custom domain', () {
     final sitemap = File('web/sitemap.xml').readAsStringSync();
     final locs = RegExp(
       r'<loc>([^<]+)</loc>',
