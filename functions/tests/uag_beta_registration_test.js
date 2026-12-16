@@ -123,3 +123,22 @@ test('HTTP endpoint denies external origins and accepts only JSON POST',async()=
   assert.equal((await run({path:'/api/beta/unknown'})).code,404);
   assert.equal((await run()).code,200);
 });
+test('Google Play consent is separate, versioned, and activates only on confirmation; later withdrawal replaces it',async()=>{
+  const {PLAY_CONSENT_VERSION}=require('../uag_beta_registration');
+  const {svc,db,mails,advance}=setup();
+  const opted={...req,playTesterConsent:true,playConsentVersion:PLAY_CONSENT_VERSION};
+  assert.throws(()=>parseSignup({...opted,platforms:['ios']}));
+  assert.throws(()=>parseSignup({...opted,playConsentVersion:'obsolete'}));
+  assert.equal(parseSignup({...req,playTesterConsent:'true'}).playTesterConsent,undefined);
+  await svc.signup(opted,'1.1.1.1');
+  assert.equal(db.data.get(key(COLLECTIONS.pending)).playTesterConsent,true);
+  assert.equal(db.data.has(key(COLLECTIONS.active)),false);
+  await svc.confirm(getLink(mails[0]));
+  assert.equal(db.data.get(key(COLLECTIONS.active)).playConsentVersion,PLAY_CONSENT_VERSION);
+  assert.equal(db.data.get(key(COLLECTIONS.active)).playTesterConsent,true);
+  advance(61000);
+  await svc.signup(req,'1.1.1.1');
+  assert.equal(db.data.get(key(COLLECTIONS.active)).playTesterConsent,true);
+  await svc.confirm(getLink(mails[1]));
+  assert.equal(db.data.get(key(COLLECTIONS.active)).playTesterConsent,undefined);
+});

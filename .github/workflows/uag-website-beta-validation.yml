@@ -17,6 +17,8 @@ on:
       - 'firebase.json'
       - '.github/workflows/uag-website-beta-validation.yml'
       - 'scripts/publish_beta_website.py'
+      - 'scripts/uag_beta_export.cjs'
+      - 'scripts/Export-UAGTesters.ps1'
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -44,6 +46,7 @@ jobs:
           node --check functions/index.js
           node --check functions/uag_beta_registration.js
           node --check functions/uag_beta_notify.js
+          node --check scripts/uag_beta_export.cjs
           node --check web/public-assets/beta.js
           node --test functions/tests/*test.js
           python3 scripts/test_publish_beta_website.py

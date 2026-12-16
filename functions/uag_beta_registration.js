@@ -16,6 +16,7 @@ const COLLECTIONS = Object.freeze({
   campaigns: 'uag_website_beta_campaigns',
 });
 const CONSENT_VERSION = '2026-12-14-v1';
+const PLAY_CONSENT_VERSION = '2026-12-16-play-v1';
 const HOURS_48 = 48 * 60 * 60 * 1000;
 const SITE = 'https://uniteagamer.com';
 const ORIGINS = new Set([SITE, 'https://www.uniteagamer.com', 'https://unite-a-gamer.web.app', 'https://unite-a-gamer.firebaseapp.com']);
@@ -52,7 +53,9 @@ function parseSignup(body = {}) {
   const apps = choices(body.apps, Object.keys(APPS), true);
   const platforms = choices(body.platforms ?? [], PLATFORMS, false);
   if (body.consent !== true) throw new HttpError(400, 'Please agree to receive email updates for your selected apps.');
-  return {email, apps, platforms};
+  const playAllowed = body.playTesterConsent === true && platforms.includes('android') && body.playConsentVersion === PLAY_CONSENT_VERSION;
+  if (body.playTesterConsent === true && !playAllowed) throw new HttpError(400, 'Select Android and use the current Google Play consent form.');
+  return {email, apps, platforms, ...(playAllowed ? {playTesterConsent:true,playConsentVersion:PLAY_CONSENT_VERSION} : {})};
 }
 
 function parseLink(body = {}) {
@@ -117,6 +120,7 @@ function registrationService({db, sendMail, rateSecret, now = Date.now}) {
       await sendMail({
         to:data.email, subject:'Confirm your Unite A Gamer beta registration',
         text:'Thanks for your interest in testing Unite A Gamer!\n\nSelected apps:\n' + data.apps.map(id => '• ' + APPS[id]).join('\n') +
+          (data.playTesterConsent ? '\n\nYou also agreed to be added to Google Play tester lists for your selected apps.' : '') +
           '\n\nConfirm your email and preferences here:\n' + link('confirm',id,verification) +
           '\n\nThis link expires after 48 hours. If you did not request this, ignore this email; no subscription will be activated.\n\nUnite A Gamer · MobCorp Limited',
         idempotencyKey:'uag-beta-confirm-' + hash(verification),
@@ -156,6 +160,7 @@ function registrationService({db, sendMail, rateSecret, now = Date.now}) {
       tx.set(activeRef,{
         email:pending.email, apps:pending.apps, platforms:pending.platforms,
         consentVersion:pending.consentVersion, consentRequestedAt:pending.requestedAt,
+        ...(pending.playTesterConsent === true && pending.playConsentVersion === PLAY_CONSENT_VERSION && pending.platforms.includes('android') ? {playTesterConsent:true,playConsentVersion:PLAY_CONSENT_VERSION} : {}),
         confirmedAt:timestamp, firstConfirmedAt:active?.firstConfirmedAt ?? timestamp,
         unsubscribeToken:active?.unsubscribeToken || token(), lastConfirmationHash:hash(verification),
       });
@@ -217,4 +222,4 @@ async function cleanExpired(db, timestamp = Date.now()) {
   }
 }
 
-module.exports = {APPS,PLATFORMS,COLLECTIONS,CONSENT_VERSION,hash,link,sendResend,parseSignup,parseLink,registrationService,buildHandler,cleanExpired};
+module.exports = {APPS,PLATFORMS,COLLECTIONS,CONSENT_VERSION,PLAY_CONSENT_VERSION,hash,link,sendResend,parseSignup,parseLink,registrationService,buildHandler,cleanExpired};

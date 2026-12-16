@@ -41,7 +41,14 @@ const server=http.createServer((req,res)=>{
   assert(await page.locator('#beta-all').evaluate(x=>x.indeterminate));
   await page.locator('#beta-all').check();
   await page.locator('#beta-email').fill('tester@example.com');
+  assert(await page.locator('#beta-play-consent').isDisabled());
   await page.locator('[name=platforms][value=android]').check();
+  await page.locator('#beta-play-consent').check();
+  await page.locator('[name=platforms][value=android]').uncheck();
+  assert(await page.locator('#beta-play-consent').isDisabled());
+  assert(!await page.locator('#beta-play-consent').isChecked());
+  await page.locator('[name=platforms][value=android]').check();
+  await page.locator('#beta-play-consent').check();
   await page.locator('#beta-consent').check();
   let submitted;
   await page.route('**/api/beta/signup',async route=>{
@@ -50,9 +57,11 @@ const server=http.createServer((req,res)=>{
   });
   await page.locator('#beta-submit').click();
   await page.getByText('Check your inbox.',{exact:true}).waitFor();
-  assert.deepEqual(submitted,{email:'tester@example.com',apps:['uag','arc','gta'],platforms:['android'],consent:true,website:''});
+  assert.deepEqual(submitted,{email:'tester@example.com',apps:['uag','arc','gta'],platforms:['android'],consent:true,website:'',playTesterConsent:true,playConsentVersion:'2026-12-16-play-v1'});
   assert.equal(await page.locator('#beta-email').inputValue(),'');
   assert(!await page.locator('#beta-consent').isChecked());
+  assert(await page.locator('#beta-play-consent').isDisabled());
+  assert(!await page.locator('#beta-play-consent').isChecked());
   await page.locator('#beta-email').fill('tester@example.com');
   await page.locator('#beta-consent').check();
   await page.locator('#beta-submit').click();

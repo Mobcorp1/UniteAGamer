@@ -21,6 +21,15 @@
     const apps = Array.from(form.querySelectorAll('[name="apps"]'));
     const status = document.getElementById('beta-status');
     const submit = document.getElementById('beta-submit');
+    const android = form.querySelector('[name=platforms][value=android]');
+    const playConsent = form.elements.playTesterConsent;
+    const syncPlay = () => {
+      if (!playConsent) return;
+      playConsent.disabled = !android.checked;
+      if (!android.checked) playConsent.checked = false;
+    };
+    android.addEventListener('change', syncPlay);
+    syncPlay();
     const syncAll = () => {
       const count = apps.filter(item => item.checked).length;
       all.checked = count === apps.length;
@@ -57,10 +66,12 @@
           email: form.elements.email.value.trim(), apps: selected,
           platforms: Array.from(form.querySelectorAll('[name="platforms"]:checked')).map(item => item.value),
           consent: form.elements.consent.checked, website: form.elements.website.value,
+          playTesterConsent: android.checked && playConsent?.checked === true, playConsentVersion: '2026-12-16-play-v1',
         });
         message(status, result.message);
         form.reset();
         syncAll();
+        syncPlay();
       } catch (error) {
         message(status, error.message || 'Registration failed. Please try again.', true);
       } finally {

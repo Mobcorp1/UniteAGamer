@@ -89,3 +89,37 @@ No customer addresses are included in console output.
 Do not run a real notification campaign until a sample send has been verified.
 The sender account is separate from the actual registration database and no
 provider key is included in source.
+
+## Exporting tester email lists to Google Play
+
+The optional Google Play checkbox appears after the platform choices, and is
+enabled only when Android is selected. It specifically authorises adding the
+email address to the selected apps' Google Play tester lists. Consent is stored
+with its own version and activated only after email confirmation. Older
+registrations and web/iOS-only registrations remain in the interest exports
+but are not eligible for Play exports. Confirming changed choices replaces the
+previous consent.
+
+On your authorised Windows PC, run from the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Export-UAGTesters.ps1 -OpenFolder
+```
+
+The tool uses the current gcloud login, only reads the confirmed subscription
+collection in unite-a-gamer, requests a consistent read snapshot, runs
+self-tests first and saves the results privately under LOCALAPPDATA\UAG-Tester-Exports.
+There is no public export endpoint, token in the files, or automatic transfer to
+Google Play. All three app-specific interest lists include confirmed selected-app
+registrations. Only the matching app's `*-google-play.csv` is intended for Play:
+one address per line, no header, no BOM. Empty lists do not create CSVs. Closed
+test lists split at 2,000 addresses; the summary flags the 100-tester internal
+track limit. Unusual formula-like email addresses are isolated in a private
+manual-review JSON rather than written into a spreadsheet-readable CSV.
+
+Regenerate immediately before uploading. Google Play CSV import replaces the
+selected email list: reconcile manually added testers, withdrawals and removed
+app preferences. Do not upload the interest or manual-review files. Do not
+commit or share the exports; remove old local copies when no longer needed and
+remove withdrawn addresses from previously imported Google Play lists. A
+zero-row export is not proof that the live signup form has been deployed.
