@@ -39,6 +39,14 @@ class OverlayTests(unittest.TestCase):
         page = status_index(original)
         self.assertEqual(page.count(b"IN DEVELOPMENT"), 3)
         self.assertIn(b"Beta registrations opening soon.", page)
+        section = page.split(b'id="beta-signup"', 1)[1].split(b'</section>', 1)[0]
+        self.assertNotIn(b'href=', section)
+        self.assertIn(b'Registration is temporarily unavailable', section)
+        self.assertIn(b'Beta registration', page)
+        self.assertNotIn(b'Beta news', page)
+        legacy = status_index(original, legacy=True)
+        self.assertIn(b'Follow development</a>', legacy)
+        self.assertIn(b'Beta news', legacy)
         for name in (b"Unite A Gamer", b"UAG ARC Raiders Hub", b"UAG GTA 6 Hub",
                      b'/app.html', b'/guides/', b"/tools/"):
             self.assertIn(name, page)
@@ -65,6 +73,11 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(selected_index(guides, status_new, old, new, beta, full, status_old, status_new), full)
         with self.assertRaises(RuntimeError):
             selected_index({}, status_new, old, new, beta, full, status_old, status_new)
+        legacy_old, legacy_new = b'legacy-old', b'legacy-new'
+        self.assertEqual(selected_index({}, legacy_old, old, new, beta, full, status_old, status_new, legacy_old, legacy_new), beta)
+        self.assertEqual(selected_index(guides, legacy_new, old, new, beta, full, status_old, status_new, legacy_old, legacy_new), full)
+        with self.assertRaises(RuntimeError):
+            selected_index({}, legacy_new, old, new, beta, full, status_old, status_new, legacy_old, legacy_new)
         with self.assertRaises(RuntimeError):
             bundle(contents)
 

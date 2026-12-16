@@ -61,7 +61,7 @@ def config_with_beta(config: dict, service_id: str) -> dict:
     return config
 
 
-def status_index(index: bytes) -> bytes:
+def status_index(index: bytes, legacy=False) -> bytes:
     """Derive the reviewed public status page; no collection or beta API calls."""
     page = canonical(index).decode("utf-8")
     page, count = re.subn(
@@ -93,6 +93,19 @@ def status_index(index: bytes) -> bytes:
             raise RuntimeError("Unrecognised beta status copy: " + before)
         page = page.replace(before, after)
     page = re.sub(r' data-beta-app="(?:uag|arc|gta)"', '', page)
+    if not legacy:
+        # An unavailable registration must never redirect visitors to a social
+        # channel, or imply that a mailing list subscription was completed.
+        page = page.replace("Beta news", "Beta registration")
+        page = page.replace(
+            "Testing is planned for all three UAG apps. Follow Unite A Gamer for development news and announcements.",
+            "Testing is planned for all three UAG apps. Registration is not open yet.")
+        page = page.replace(
+            '      <a class="button" href="https://www.youtube.com/@uniteagamer">Follow development</a>\n',
+            '      <p>Registration is temporarily unavailable while we finish the email verification service.</p>\n', 1)
+        section = page.split('id="beta-signup"', 1)[1].split('</section>', 1)[0]
+        if 'href=' in section or '<form' in section:
+            raise RuntimeError("Unavailable registration must not redirect or collect data")
     if any(marker in page for marker in ('<form', '/api/beta/', '/public-assets/beta.js', 'data-beta-app=', 'Register my interest')):
         raise RuntimeError("Status-only page unexpectedly collects data")
     if page.count("IN DEVELOPMENT") != 3:
@@ -112,13 +125,15 @@ class AssetReferences(HTMLParser):
 
 
 def selected_index(previous, live, original, newer, beta_original, beta_newer,
-                   status_original=None, status_newer=None):
+                   status_original=None, status_newer=None,
+                   legacy_status_original=None, legacy_status_newer=None):
     """Never introduce links to unpublished resources or remove existing links."""
-    known = tuple(v for v in (original, newer, beta_original, beta_newer, status_original, status_newer) if v is not None)
+    known = tuple(v for v in (original, newer, beta_original, beta_newer, status_original, status_newer,
+                              legacy_status_original, legacy_status_newer) if v is not None)
     if canonical(live) not in tuple(canonical(value) for value in known):
         raise RuntimeError("Live homepage differs from both approved baselines")
     has_guides = all(path in previous for path in GTA_GUIDE_PATHS)
-    newer_variants = tuple(canonical(v) for v in (newer, beta_newer, status_newer) if v is not None)
+    newer_variants = tuple(canonical(v) for v in (newer, beta_newer, status_newer, legacy_status_newer) if v is not None)
     if not has_guides and canonical(live) in newer_variants:
         raise RuntimeError("Live GTA guide links have missing Hosting assets; review before publication")
     return beta_newer if has_guides else beta_original
@@ -267,7 +282,8 @@ def publish(client, status_only=False):
     live_index = hosting.live_bytes("index.html")
     status_original, status_newer = status_index(original_beta_index), status_index(beta_index)
     index = selected_index(previous, live_index, original_index,
-                           updated_index, original_beta_index, beta_index, status_original, status_newer)
+                           updated_index, original_beta_index, beta_index, status_original, status_newer,
+                           status_index(original_beta_index, legacy=True), status_index(beta_index, legacy=True))
     if status_only:
         # Refuse to disable an already-published beta. Preserve the exact live config.
         if canonical(live_index) in (canonical(original_beta_index), canonical(beta_index)):
