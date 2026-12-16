@@ -94,8 +94,58 @@ jobs:
       - name: Prepare scoped deployment tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/uag-deploy" firebase-tools@15.30.2
-          npm ci --prefix functions
           python -m pip install 'google-auth[requests]>=2.35,<3'
+      - name: Prepare isolated beta Functions source
+        run: |
+          # Keep the deployed functions in the existing trading codebase, but
+          # never discover or load the unrelated Stripe and trading endpoints.
+          # The canonical implementation remains in functions/index.js.
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const assert = require('node:assert/strict');
+          const source = fs.readFileSync('functions/index.js', 'utf8');
+          const marker = '// Website beta registry is independent of account, trading and subscription data.';
+          const pieces = source.split(marker);
+          assert.equal(pieces.length, 2, 'Cannot identify the canonical beta exports');
+          const beta = pieces[1].trim();
+          const expected = ['uagBetaRegistration', 'uagBetaRegistrationCleanup'];
+          assert.deepEqual([...beta.matchAll(/^exports\.([\w]+)\s*=/gm)].map(match => match[1]), expected);
+          assert.ok(!/STRIPE_|require\(['"]stripe['"]\)/i.test(beta), 'Unexpected Stripe dependency in beta source');
+          const stage = 'uag-beta-functions-deploy';
+          fs.mkdirSync(stage, { recursive: false });
+          for (const file of ['package-lock.json', 'uag_beta_registration.js']) {
+            fs.copyFileSync(path.join('functions', file), path.join(stage, file));
+          }
+          const pkg = JSON.parse(fs.readFileSync('functions/package.json', 'utf8'));
+          pkg.main = 'index.js';
+          fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
+          const bootstrap = [
+            "const admin = require('firebase-admin');",
+            "const { onRequest } = require('firebase-functions/v2/https');",
+            "const { onSchedule } = require('firebase-functions/v2/scheduler');",
+            "const { defineSecret } = require('firebase-functions/params');",
+            "admin.initializeApp();",
+            "const db = admin.firestore();",
+          ].join('\n');
+          fs.writeFileSync(path.join(stage, 'index.js'), bootstrap + '\n\n' + beta + '\n');
+          fs.writeFileSync('firebase.beta-functions.deploy.json',
+            JSON.stringify({ functions: { source: stage, codebase: 'trading' } }, null, 2) + '\n');
+          NODE
+          node --check uag-beta-functions-deploy/index.js
+          npm ci --prefix uag-beta-functions-deploy
+          GCLOUD_PROJECT=demo-uag-beta node <<'NODE'
+          const assert = require('node:assert/strict');
+          const functions = require('./uag-beta-functions-deploy');
+          assert.deepEqual(Object.keys(functions).sort(), ['uagBetaRegistration', 'uagBetaRegistrationCleanup']);
+          function secretKeys(fn) {
+            return (fn.__endpoint.secretEnvironmentVariables || []).map(secret =>
+              typeof secret === 'string' ? secret : secret.key);
+          }
+          assert.deepEqual(secretKeys(functions.uagBetaRegistration), ['UAG_BETA_RESEND_API_KEY']);
+          assert.deepEqual(secretKeys(functions.uagBetaRegistrationCleanup), []);
+          console.log('Only beta endpoints discovered; no unrelated secrets requested.');
+          NODE
       - name: Prepare production credentials and validate prerequisites
         env:
           FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
@@ -144,7 +194,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/uag-beta-firebase.json
           FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
         run: |
-          "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --only functions:trading:uagBetaRegistration,functions:trading:uagBetaRegistrationCleanup --project unite-a-gamer --non-interactive
+          "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --config firebase.beta-functions.deploy.json --only functions:trading:uagBetaRegistration,functions:trading:uagBetaRegistrationCleanup --project unite-a-gamer --non-interactive
           python scripts/publish_beta_website.py --prepare-rules
           "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --config .uag-beta-deploy.json --only firestore:rules --project unite-a-gamer --non-interactive
       - name: Send one owner-approved verification email before exposing the form
