@@ -1,0 +1,139 @@
+name: UAG website beta registration validation
+
+on:
+  push:
+    branches: [codex/website-beta-registration]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/index.html'
+      - 'web/beta-preferences.html'
+      - 'web/public-assets/beta.*'
+      - 'web/privacy.html'
+      - 'functions/uag_beta_*.js'
+      - 'functions/tests/uag_beta_*'
+      - 'functions/index.js'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.github/workflows/uag-website-beta-validation.yml'
+      - 'scripts/publish_beta_website.py'
+      - 'scripts/uag_beta_export.cjs'
+      - 'scripts/Export-UAGTesters.ps1'
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: 'Type DEPLOY_UAG_BETA to authorise live registration rollout'
+        required: true
+      smoke_email:
+        description: 'Owner-controlled public business email for one verification email'
+        required: true
+        default: 'contact@mobcorp.co.uk'
+
+permissions:
+  contents: read
+
+jobs:
+  beta-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate all Functions tests and syntax
+        run: |
+          node --check functions/index.js
+          node --check functions/uag_beta_registration.js
+          node --check functions/uag_beta_notify.js
+          node --check scripts/uag_beta_export.cjs
+          node --check web/public-assets/beta.js
+          node --test functions/tests/*test.js
+          python3 scripts/test_publish_beta_website.py
+      - name: Install test-only browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/uag-browser" playwright@1.54.2
+          "$RUNNER_TEMP/uag-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise responsive site and registration interactions
+        env:
+          NODE_PATH: ${{ runner.temp }}/uag-browser/node_modules
+        run: node functions/tests/uag_beta_browser_test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install test-only Firestore emulator tooling
+        run: npm install --prefix "$RUNNER_TEMP/uag-rules" firebase-tools@15.30.2 @firebase/rules-unit-testing@4 firebase@11
+      - name: Verify actual beta Firestore restrictions
+        env:
+          NODE_PATH: ${{ runner.temp }}/uag-rules/node_modules
+        run: |
+          "$RUNNER_TEMP/uag-rules/node_modules/.bin/firebase" emulators:exec --project demo-uag-beta --only firestore "node functions/tests/uag_beta_rules_emulator.cjs"
+
+  deploy-beta:
+    needs: beta-validation
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY_UAG_BETA' }}
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    concurrency:
+      group: uag-beta-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare scoped deployment tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/uag-deploy" firebase-tools@15.30.2
+          npm ci --prefix functions
+          python -m pip install 'google-auth[requests]>=2.35,<3'
+      - name: Prepare production credentials and validate prerequisites
+        env:
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
+        run: |
+          test -n "$FIREBASE_CREDENTIALS_JSON"
+          printf '%s' "$FIREBASE_CREDENTIALS_JSON" > "$RUNNER_TEMP/uag-beta-firebase.json"
+          chmod 600 "$RUNNER_TEMP/uag-beta-firebase.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/uag-beta-firebase.json"
+          "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" functions:secrets:access UAG_BETA_RESEND_API_KEY --project unite-a-gamer > /dev/null
+          python scripts/publish_beta_website.py --check-rules
+      - name: Deploy only the beta Functions and reviewed rules
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/uag-beta-firebase.json
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
+        run: |
+          "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --only functions:trading:uagBetaRegistration,functions:trading:uagBetaRegistrationCleanup --project unite-a-gamer --non-interactive
+          python scripts/publish_beta_website.py --check-rules
+          "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --only firestore:rules --project unite-a-gamer --non-interactive
+      - name: Send one owner-approved verification email before exposing the form
+        env:
+          BETA_SMOKE_EMAIL: ${{ inputs.smoke_email }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          email = os.environ['BETA_SMOKE_EMAIL'].strip()
+          if not email or any(c in email for c in '\r\n'):
+              raise RuntimeError('A valid owner-controlled email is required')
+          data = json.dumps({'email':email,'apps':['uag'],'platforms':[],'consent':True,'website':''}).encode()
+          req = urllib.request.Request('https://us-central1-unite-a-gamer.cloudfunctions.net/uagBetaRegistration/api/beta/signup',
+              data=data, headers={'Content-Type':'application/json','Origin':'https://uniteagamer.com'}, method='POST')
+          with urllib.request.urlopen(req, timeout=45) as response:
+              if response.status != 200 or json.load(response).get('ok') is not True:
+                  raise RuntimeError('Beta verification email not accepted')
+          print('Verification request accepted. Confirm delivery from the owner inbox.')
+          PY
+      - name: Release only public beta files and the beta route
+        env:
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
+        run: python scripts/publish_beta_website.py
+      - name: Remove temporary credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/uag-beta-firebase.json"

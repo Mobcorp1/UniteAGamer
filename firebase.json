@@ -11,6 +11,13 @@
     ],
     "rewrites": [
       {
+        "source": "/api/beta/**",
+        "function": {
+          "functionId": "uagBetaRegistration",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/privacy",
         "destination": "/privacy.html"
       },
@@ -172,6 +179,23 @@
           {
             "key": "Cache-Control",
             "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/beta-preferences.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
           }
         ]
       }

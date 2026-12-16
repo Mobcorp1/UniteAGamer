@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Guarded beta website overlay: preserve the exact live Flutter and public assets."""
+from __future__ import annotations
+
+import copy
+import gzip
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+
+import publish_cinematic_website as hosting
+
+PROJECT = "unite-a-gamer"
+BASE = "f0986948361a9bbb87e18527bebdb7e84fc783d3"
+MAIN_WITH_GTA_GUIDES = "ad43198f4d9e2f260bd45e416a60195995a1e5ac"
+BETA_BEFORE_GTA_GUIDES = "2f9501739b188f8174fdd9641581e44adbf416c3"
+GTA_GUIDE_PATHS = (
+    "/tools/gta-session-planner/index.html",
+    "/guides/gta-collectible-planning/index.html",
+    "/guides/gta-location-verification/index.html",
+    "/guides/gta-performance-rankings/index.html",
+)
+FILES = ("index.html", "privacy.html", "beta-preferences.html",
+         "public-assets/beta.css", "public-assets/beta.js")
+REPLACE = ("index.html", "privacy.html")
+ROUTE = "/api/beta/**"
+PREFERENCES = "/beta-preferences.html"
+
+
+def canonical(data: bytes) -> bytes:
+    return data.replace(b"\r\n", b"\n")
+
+
+def config_with_beta(config: dict, service_id: str) -> dict:
+    config = copy.deepcopy(config)
+    rewrite = {"glob": ROUTE, "run": {"serviceId": service_id, "region": "us-central1"}}
+    routes = config.setdefault("rewrites", [])
+    existing = [r for r in routes if r.get("glob") == ROUTE]
+    if existing and existing != [rewrite]:
+        raise RuntimeError("An unexpected beta API rewrite is already live")
+    if not existing:
+        routes.insert(0, rewrite)
+    elif routes[0] != rewrite:
+        raise RuntimeError("The beta API rewrite is not before existing routes")
+    header = {"glob": PREFERENCES, "headers": {"Cache-Control": "no-store",
+              "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"}}
+    headers = config.setdefault("headers", [])
+    existing = [h for h in headers if h.get("glob") == PREFERENCES]
+    if existing and existing != [header]:
+        raise RuntimeError("An unexpected beta preference header is already live")
+    if not existing:
+        headers.append(header)
+    return config
+
+
+def selected_index(previous, live, original, newer, beta_original, beta_newer):
+    """Never introduce links to unpublished resources or remove existing links."""
+    known = (original, newer, beta_original, beta_newer)
+    if canonical(live) not in tuple(canonical(value) for value in known):
+        raise RuntimeError("Live homepage differs from both approved baselines")
+    has_guides = all(path in previous for path in GTA_GUIDE_PATHS)
+    if not has_guides and canonical(live) in (canonical(newer), canonical(beta_newer)):
+        raise RuntimeError("Live GTA guide links have missing Hosting assets; review before publication")
+    return beta_newer if has_guides else beta_original
+
+
+def candidate_files(index=None):
+    result = {name: Path("web", name).read_bytes() for name in FILES}
+    if index is not None:
+        result["index.html"] = index
+    return result
+
+
+def bundle(contents=None):
+    manifest, compressed = {}, {}
+    contents = candidate_files() if contents is None else contents
+    if set(contents) != set(FILES):
+        raise RuntimeError("Unexpected release file set")
+    for name in FILES:
+        data = contents[name]
+        if not data:
+            raise RuntimeError(f"Empty release asset: {name}")
+        archive = gzip.compress(data, compresslevel=9, mtime=0)
+        digest = hashlib.sha256(archive).hexdigest()
+        manifest["/" + name] = digest
+        compressed[digest] = archive
+    return manifest, compressed
+
+
+def cloud_json(client, url):
+    response = client.get(url, timeout=45)
+    response.raise_for_status()
+    return response.json()
+
+
+def rules_preflight(client):
+    release = cloud_json(client, f"https://firebaserules.googleapis.com/v1/projects/{PROJECT}/releases/cloud.firestore")
+    ruleset = cloud_json(client, "https://firebaserules.googleapis.com/v1/" + release["rulesetName"])
+    files = ruleset["source"]["files"]
+    if len(files) != 1:
+        raise RuntimeError("Live rules contain multiple source files; review before deployment")
+    actual = canonical(files[0]["content"].encode()).strip()
+    original = canonical(subprocess.check_output(["git", "show", BASE + ":firestore.rules"])).strip()
+    approved = canonical(Path("firestore.rules").read_bytes()).strip()
+    if actual not in (original, approved):
+        raise RuntimeError("Live shared Firestore rules differ from this reviewed baseline. Stop and reconcile.")
+    print("Shared Firestore rules match the reviewed baseline or beta version.")
+
+
+def require_deployed_function(client):
+    url = (f"https://cloudfunctions.googleapis.com/v2/projects/{PROJECT}/locations/"
+           "us-central1/functions/uagBetaRegistration")
+    function = cloud_json(client, url)
+    if function.get("state") != "ACTIVE":
+        raise RuntimeError("Beta registration function is not active")
+    service_config = function["serviceConfig"]
+    secret_keys = [value.get("key") for value in service_config.get("secretEnvironmentVariables", [])]
+    if "UAG_BETA_RESEND_API_KEY" not in secret_keys:
+        raise RuntimeError("The beta registration function has no email-delivery secret")
+    service = service_config["service"]
+    prefix = f"projects/{PROJECT}/locations/us-central1/services/"
+    # Cloud Functions can return either the project ID or the numeric project
+    # number in the service resource. Validate the region and exact service ID.
+    if not service.startswith(prefix) and "/locations/us-central1/services/" not in service:
+        raise RuntimeError("Unexpected Cloud Run service resource")
+    service_id = service.split("/")[-1]
+    if service_id != "uagbetaregistration":
+        raise RuntimeError("Unexpected beta registration service")
+    return service_id
+
+
+def publish(client):
+    service_id = require_deployed_function(client)
+    current = hosting.live_version(client)
+    if not current.startswith(hosting.SITE + "/versions/"):
+        raise RuntimeError("Unexpected live Hosting site")
+    source = hosting.api_json(client, "GET", current)
+    previous = hosting.manifest(client, current)
+    required = ("/index.html", "/privacy.html", "/app.html", "/main.dart.js",
+                "/version.json", "/guides/index.html", "/public-assets/site.css")
+    if not all(path in previous for path in required):
+        raise RuntimeError("The live manifest is missing required app/public files")
+    if int(source.get("fileCount", len(previous))) != len(previous):
+        raise RuntimeError("Incomplete live manifest")
+    original_index = subprocess.check_output(["git", "show", BASE + ":web/index.html"])
+    updated_index = subprocess.check_output(["git", "show", MAIN_WITH_GTA_GUIDES + ":web/index.html"])
+    original_beta_index = subprocess.check_output(["git", "show", BETA_BEFORE_GTA_GUIDES + ":web/index.html"])
+    index = selected_index(previous, hosting.live_bytes("index.html"), original_index,
+                           updated_index, original_beta_index, Path("web/index.html").read_bytes())
+    contents = candidate_files(index)
+    original_privacy = subprocess.check_output(["git", "show", BASE + ":web/privacy.html"])
+    if canonical(hosting.live_bytes("privacy.html")) not in (canonical(original_privacy), canonical(contents["privacy.html"])):
+        raise RuntimeError("Live privacy content has changed since the approved base")
+    overlay, compressed = bundle(contents)
+    expected = {**previous, **overlay}
+    config = config_with_beta(source["config"], service_id)
+    if expected == previous and config == source["config"]:
+        print("Beta website overlay is already live.")
+        return
+    print(f"Preserving {len(previous)} existing live files and unrelated rewrite/header configuration.")
+    version = hosting.api_json(client, "POST", hosting.SITE + "/versions", json={"config": config})["name"]
+    items = sorted(expected.items())
+    for start in range(0, len(items), 1000):
+        result = hosting.api_json(client, "POST", version + ":populateFiles",
+                                  json={"files": dict(items[start:start + 1000])})
+        missing = result.get("uploadRequiredHashes", [])
+        if not missing:
+            continue
+        upload = result["uploadUrl"].rstrip("/")
+        parsed = urlparse(upload)
+        if parsed.scheme != "https" or parsed.hostname != "upload-firebasehosting.googleapis.com":
+            raise RuntimeError("Unexpected Hosting upload destination")
+        for digest in missing:
+            if digest not in compressed:
+                raise RuntimeError("An existing live blob is missing; refusing to replace app")
+            response = client.post(upload + "/" + digest, data=compressed[digest],
+                                   headers={"Content-Type": "application/octet-stream"}, timeout=90)
+            response.raise_for_status()
+    if hosting.manifest(client, version) != expected or hosting.live_version(client) != current:
+        raise RuntimeError("Manifest mismatch or concurrent live change")
+    finalized = hosting.api_json(client, "PATCH", version, params={"updateMask": "status"},
+                                 json={"status": "FINALIZED"})
+    if finalized["status"] != "FINALIZED" or finalized.get("config") != config:
+        raise RuntimeError("Finalized version configuration differs from the reviewed overlay")
+    if hosting.live_version(client) != current:
+        raise RuntimeError("Concurrent live change before release")
+    release = hosting.api_json(client, "POST", hosting.SITE + "/releases",
+                               params={"versionName": version},
+                               json={"message": "UAG three-app beta registration, website only"})
+    if release["version"]["name"] != version:
+        raise RuntimeError("Unexpected release response")
+    print(f"Released {version}; rollback version: {current}")
+    for _ in range(12):
+        try:
+            verified = all(canonical(hosting.live_bytes(name)) == canonical(contents[name]) for name in FILES)
+            if verified:
+                # Non-mutating validation: incorrect email must be rejected as JSON.
+                import requests
+                response = requests.post(hosting.DOMAIN + "/api/beta/signup",
+                    headers={"Origin": hosting.DOMAIN}, json={"email": "invalid", "apps": [], "platforms": [], "consent": False}, timeout=30)
+                if response.status_code == 400 and response.json().get("ok") is False:
+                    print("Verified live beta content and registration route.")
+                    return
+        except (OSError, ValueError):
+            pass
+        time.sleep(5)
+    # Never leave a broken signup route exposed after a failed verification.
+    # Preserve a concurrent operator release rather than undoing their work.
+    if hosting.live_version(client) == version:
+        restored = hosting.api_json(client, "POST", hosting.SITE + "/releases",
+                                    params={"versionName": current},
+                                    json={"message": "Rollback unverified UAG beta website overlay"})
+        if restored["version"]["name"] != current:
+            raise RuntimeError("Rollback response did not match the previous live version")
+        raise RuntimeError("Live beta content/API verification failed; previous Hosting release restored.")
+    raise RuntimeError("Live beta content/API verification failed and another release appeared; manual review required.")
+
+
+def main():
+    from google.auth.transport.requests import AuthorizedSession
+    from google.oauth2 import service_account
+    credentials = service_account.Credentials.from_service_account_info(
+        json.loads(os.environ["FIREBASE_CREDENTIALS_JSON"]),
+        scopes=["https://www.googleapis.com/auth/cloud-platform", "https://www.googleapis.com/auth/firebase.hosting"])
+    if credentials.project_id != PROJECT:
+        raise RuntimeError("Wrong service account project")
+    with AuthorizedSession(credentials) as session:
+        if sys.argv[1:] == ["--check-rules"]:
+            rules_preflight(session)
+        elif not sys.argv[1:]:
+            rules_preflight(session)
+            if hosting.live_version(session) is None:
+                raise RuntimeError("Live website not found")
+            publish(session)
+        else:
+            raise RuntimeError("Unknown option")
+
+
+if __name__ == "__main__":
+    main()
