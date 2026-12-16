@@ -7,10 +7,12 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 from pathlib import Path
+from html.parser import HTMLParser
 from urllib.parse import urlparse
 
 import publish_cinematic_website as hosting
@@ -28,6 +30,7 @@ GTA_GUIDE_PATHS = (
 FILES = ("index.html", "privacy.html", "beta-preferences.html",
          "public-assets/beta.css", "public-assets/beta.js")
 REPLACE = ("index.html", "privacy.html")
+STATUS_FILES = ("index.html", "public-assets/beta.css")
 ROUTE = "/api/beta/**"
 PREFERENCES = "/beta-preferences.html"
 
@@ -58,13 +61,65 @@ def config_with_beta(config: dict, service_id: str) -> dict:
     return config
 
 
-def selected_index(previous, live, original, newer, beta_original, beta_newer):
+def status_index(index: bytes) -> bytes:
+    """Derive the reviewed public status page; no collection or beta API calls."""
+    page = canonical(index).decode("utf-8")
+    page, count = re.subn(
+        r'<section class="container section beta-section" id="beta-signup".*?</section>',
+        '''<section class="container section beta-section" id="beta-signup" aria-labelledby="beta-heading">
+    <div class="beta-intro">
+      <p class="eyebrow">EARLY ACCESS</p>
+      <h2 id="beta-heading">Beta registrations opening soon.</h2>
+      <p>Testing is planned for all three UAG apps. Follow Unite A Gamer for development news and announcements.</p>
+    </div>
+    <div class="beta-preferences">
+      <p>Choose the apps you would like to test when registrations open.</p>
+      <a class="button" href="https://www.youtube.com/@uniteagamer">Follow development</a>
+    </div>
+  </section>''', page, flags=re.S)
+    if count != 1:
+        raise RuntimeError("Cannot identify the beta signup section")
+    page, count = re.subn(r'  <script defer src="/public-assets/beta\.js[^"]*"></script>\n', '', page)
+    if count != 1:
+        raise RuntimeError("Cannot identify the beta signup script")
+    for before, after in (
+        ("Register for beta testing and email updates for the apps you choose.", "Beta registrations opening soon."),
+        ("Join the Unite A Gamer beta testing list.", "Beta registrations opening soon."),
+        ("Register to test Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA 6 Hub.", "Explore three UAG apps in development. Beta registrations opening soon."),
+        ("Choose the ones you want to help shape.", "Beta registrations opening soon."),
+        ("Join the beta", "Beta news"),
+    ):
+        if before not in page:
+            raise RuntimeError("Unrecognised beta status copy: " + before)
+        page = page.replace(before, after)
+    page = re.sub(r' data-beta-app="(?:uag|arc|gta)"', '', page)
+    if any(marker in page for marker in ('<form', '/api/beta/', '/public-assets/beta.js', 'data-beta-app=', 'Register my interest')):
+        raise RuntimeError("Status-only page unexpectedly collects data")
+    if page.count("IN DEVELOPMENT") != 3:
+        raise RuntimeError("Expected three development status cards")
+    return page.encode("utf-8")
+
+
+class AssetReferences(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        for attr, value in attrs:
+            if value and attr in ("src", "poster", "href") and value.startswith("/public-assets/"):
+                self.paths.add(urlparse(value).path)
+
+
+def selected_index(previous, live, original, newer, beta_original, beta_newer,
+                   status_original=None, status_newer=None):
     """Never introduce links to unpublished resources or remove existing links."""
-    known = (original, newer, beta_original, beta_newer)
+    known = tuple(v for v in (original, newer, beta_original, beta_newer, status_original, status_newer) if v is not None)
     if canonical(live) not in tuple(canonical(value) for value in known):
         raise RuntimeError("Live homepage differs from both approved baselines")
     has_guides = all(path in previous for path in GTA_GUIDE_PATHS)
-    if not has_guides and canonical(live) in (canonical(newer), canonical(beta_newer)):
+    newer_variants = tuple(canonical(v) for v in (newer, beta_newer, status_newer) if v is not None)
+    if not has_guides and canonical(live) in newer_variants:
         raise RuntimeError("Live GTA guide links have missing Hosting assets; review before publication")
     return beta_newer if has_guides else beta_original
 
@@ -76,12 +131,12 @@ def candidate_files(index=None):
     return result
 
 
-def bundle(contents=None):
+def bundle(contents=None, files=FILES):
     manifest, compressed = {}, {}
     contents = candidate_files() if contents is None else contents
-    if set(contents) != set(FILES):
+    if set(contents) != set(files):
         raise RuntimeError("Unexpected release file set")
-    for name in FILES:
+    for name in files:
         data = contents[name]
         if not data:
             raise RuntimeError(f"Empty release asset: {name}")
@@ -192,8 +247,8 @@ def require_deployed_function(client):
     return service_id
 
 
-def publish(client):
-    service_id = require_deployed_function(client)
+def publish(client, status_only=False):
+    service_id = None if status_only else require_deployed_function(client)
     current = hosting.live_version(client)
     if not current.startswith(hosting.SITE + "/versions/"):
         raise RuntimeError("Unexpected live Hosting site")
@@ -208,18 +263,43 @@ def publish(client):
     original_index = subprocess.check_output(["git", "show", BASE + ":web/index.html"])
     updated_index = subprocess.check_output(["git", "show", MAIN_WITH_GTA_GUIDES + ":web/index.html"])
     original_beta_index = subprocess.check_output(["git", "show", BETA_BEFORE_GTA_GUIDES + ":web/index.html"])
-    index = selected_index(previous, hosting.live_bytes("index.html"), original_index,
-                           updated_index, original_beta_index, Path("web/index.html").read_bytes())
-    contents = candidate_files(index)
-    original_privacy = subprocess.check_output(["git", "show", BASE + ":web/privacy.html"])
-    if canonical(hosting.live_bytes("privacy.html")) not in (canonical(original_privacy), canonical(contents["privacy.html"])):
-        raise RuntimeError("Live privacy content has changed since the approved base")
-    overlay, compressed = bundle(contents)
+    beta_index = Path("web/index.html").read_bytes()
+    live_index = hosting.live_bytes("index.html")
+    status_original, status_newer = status_index(original_beta_index), status_index(beta_index)
+    index = selected_index(previous, live_index, original_index,
+                           updated_index, original_beta_index, beta_index, status_original, status_newer)
+    if status_only:
+        # Refuse to disable an already-published beta. Preserve the exact live config.
+        if canonical(live_index) in (canonical(original_beta_index), canonical(beta_index)):
+            raise RuntimeError("Full beta homepage already live; refusing status-only downgrade")
+        if any(r.get("glob") == ROUTE for r in source["config"].get("rewrites", [])) or PREFERENCES in previous:
+            raise RuntimeError("Beta registration assets or routing already live; refusing downgrade")
+        contents = {"index.html": status_index(index),
+                    "public-assets/beta.css": Path("web/public-assets/beta.css").read_bytes()}
+        files = STATUS_FILES
+        config = source["config"]
+        assets = AssetReferences()
+        assets.feed(contents["index.html"].decode("utf-8"))
+        if assets.paths - set(previous) - {"/" + name for name in files}:
+            raise RuntimeError("Status page references unavailable public assets")
+        if "/public-assets/beta.css" in previous and canonical(hosting.live_bytes("public-assets/beta.css")) != canonical(contents["public-assets/beta.css"]):
+            raise RuntimeError("Live beta stylesheet differs from reviewed asset")
+        message = "UAG three-app development status; no registration or API changes"
+    else:
+        contents = candidate_files(index)
+        files = FILES
+        original_privacy = subprocess.check_output(["git", "show", BASE + ":web/privacy.html"])
+        if canonical(hosting.live_bytes("privacy.html")) not in (canonical(original_privacy), canonical(contents["privacy.html"])):
+            raise RuntimeError("Live privacy content has changed since the approved base")
+        config = config_with_beta(source["config"], service_id)
+        message = "UAG three-app beta registration, website only"
+    overlay, compressed = bundle(contents, files)
     expected = {**previous, **overlay}
-    config = config_with_beta(source["config"], service_id)
     if expected == previous and config == source["config"]:
-        print("Beta website overlay is already live.")
-        return
+        if all(canonical(hosting.live_bytes(name)) == canonical(contents[name]) for name in files):
+            print("Requested website overlay is already live and verified.")
+            return
+        raise RuntimeError("Live content does not match the current manifest")
     print(f"Preserving {len(previous)} existing live files and unrelated rewrite/header configuration.")
     version = hosting.api_json(client, "POST", hosting.SITE + "/versions", json={"config": config})["name"]
     items = sorted(expected.items())
@@ -249,14 +329,17 @@ def publish(client):
         raise RuntimeError("Concurrent live change before release")
     release = hosting.api_json(client, "POST", hosting.SITE + "/releases",
                                params={"versionName": version},
-                               json={"message": "UAG three-app beta registration, website only"})
+                               json={"message": message})
     if release["version"]["name"] != version:
         raise RuntimeError("Unexpected release response")
     print(f"Released {version}; rollback version: {current}")
     for _ in range(12):
         try:
-            verified = all(canonical(hosting.live_bytes(name)) == canonical(contents[name]) for name in FILES)
+            verified = all(canonical(hosting.live_bytes(name)) == canonical(contents[name]) for name in files)
             if verified:
+                if status_only:
+                    print("Verified live three-app status homepage and stylesheet. No signup form or API exposed.")
+                    return
                 # Non-mutating validation: incorrect email must be rejected as JSON.
                 import requests
                 response = requests.post(hosting.DOMAIN + "/api/beta/signup",
@@ -287,7 +370,8 @@ def main():
     from google.oauth2 import service_account
     credentials = service_account.Credentials.from_service_account_info(
         json.loads(os.environ["FIREBASE_CREDENTIALS_JSON"]),
-        scopes=["https://www.googleapis.com/auth/cloud-platform", "https://www.googleapis.com/auth/firebase.hosting"])
+        scopes=["https://www.googleapis.com/auth/firebase.hosting"] if sys.argv[1:] == ["--publish-status-only"] else
+        ["https://www.googleapis.com/auth/cloud-platform", "https://www.googleapis.com/auth/firebase.hosting"])
     if credentials.project_id != PROJECT:
         raise RuntimeError("Wrong service account project")
     with AuthorizedSession(credentials) as session:
@@ -295,6 +379,8 @@ def main():
             rules_preflight(session)
         elif sys.argv[1:] == ["--prepare-rules"]:
             rules_preflight(session, prepare=True)
+        elif sys.argv[1:] == ["--publish-status-only"]:
+            publish(session, status_only=True)
         elif not sys.argv[1:]:
             rules_preflight(session)
             if hosting.live_version(session) is None:

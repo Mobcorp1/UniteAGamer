@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS, rules_candidate, without_trading_watch, BETA_RULES, BETA_ANCHOR, WATCH_RULE
+from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS, rules_candidate, without_trading_watch, BETA_RULES, BETA_ANCHOR, WATCH_RULE, status_index, STATUS_FILES, AssetReferences
 
 class OverlayTests(unittest.TestCase):
     def test_preserves_every_existing_setting_and_route(self):
@@ -33,6 +33,40 @@ class OverlayTests(unittest.TestCase):
             selected_index({}, new, old, new, beta, full)
         with self.assertRaises(RuntimeError):
             selected_index(existing, b'unreviewed', old, new, beta, full)
+
+    def test_status_only_homepage_never_exposes_signup(self):
+        original = Path("web/index.html").read_bytes()
+        page = status_index(original)
+        self.assertEqual(page.count(b"IN DEVELOPMENT"), 3)
+        self.assertIn(b"Beta registrations opening soon.", page)
+        for name in (b"Unite A Gamer", b"UAG ARC Raiders Hub", b"UAG GTA 6 Hub",
+                     b'/app.html', b'/guides/', b"/tools/"):
+            self.assertIn(name, page)
+        for forbidden in (b"<form", b"/api/beta/", b"/public-assets/beta.js", b"data-beta-app=", b"Join the beta"):
+            self.assertNotIn(forbidden, page)
+        assets = AssetReferences()
+        assets.feed(page.decode())
+        self.assertIn("/public-assets/beta.css", assets.paths)
+        self.assertNotIn("/public-assets/beta.js", assets.paths)
+        with self.assertRaises(RuntimeError):
+            status_index(b"<html>unknown</html>")
+
+    def test_status_overlay_is_scoped_and_can_transition_to_full_beta(self):
+        contents = {"index.html": status_index(Path("web/index.html").read_bytes()),
+                    "public-assets/beta.css": Path("web/public-assets/beta.css").read_bytes()}
+        manifest, blobs = bundle(contents, STATUS_FILES)
+        self.assertEqual(set(manifest), {"/" + name for name in STATUS_FILES})
+        self.assertEqual(set(manifest.values()), set(blobs))
+        self.assertNotIn("/privacy.html", manifest)
+        self.assertNotIn("/public-assets/beta.js", manifest)
+        old, new, beta, full, status_old, status_new = b'old', b'new', b'beta', b'full', b'status-old', b'status-new'
+        self.assertEqual(selected_index({}, status_old, old, new, beta, full, status_old, status_new), beta)
+        guides = dict.fromkeys(GTA_GUIDE_PATHS, 'hash')
+        self.assertEqual(selected_index(guides, status_new, old, new, beta, full, status_old, status_new), full)
+        with self.assertRaises(RuntimeError):
+            selected_index({}, status_new, old, new, beta, full, status_old, status_new)
+        with self.assertRaises(RuntimeError):
+            bundle(contents)
 
     def test_bundle_uses_selected_homepage(self):
         import gzip
