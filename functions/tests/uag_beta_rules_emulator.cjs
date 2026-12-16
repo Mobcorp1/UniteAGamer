@@ -8,7 +8,7 @@ const {COLLECTIONS}=require('../uag_beta_registration');
 (async()=>{
   assert(process.env.FIRESTORE_EMULATOR_HOST,'This test must use a Firestore emulator.');
   const [host,port]=process.env.FIRESTORE_EMULATOR_HOST.split(':');
-  const env=await initializeTestEnvironment({projectId:'demo-uag-beta',firestore:{host,port:Number(port),rules:fs.readFileSync('firestore.rules','utf8')}});
+  const env=await initializeTestEnvironment({projectId:'demo-uag-beta',firestore:{host,port:Number(port),rules:fs.readFileSync(process.env.UAG_BETA_RULES_FILE || 'firestore.rules','utf8')}});
   try {
     await env.withSecurityRulesDisabled(async context=>{
       for(const name of Object.values(COLLECTIONS))await setDoc(doc(context.firestore(),name,'test'),{email:'private@example.com'});

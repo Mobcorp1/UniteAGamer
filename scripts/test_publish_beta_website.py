@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS
+from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS, rules_candidate, without_trading_watch, BETA_RULES, BETA_ANCHOR, WATCH_RULE
 
 class OverlayTests(unittest.TestCase):
     def test_preserves_every_existing_setting_and_route(self):
@@ -39,6 +40,24 @@ class OverlayTests(unittest.TestCase):
         manifest, blobs = bundle(contents)
         self.assertEqual(gzip.decompress(blobs[manifest['/index.html']]),b'approved-beta-homepage')
         self.assertEqual(set(manifest),{"/"+name for name in FILES})
+
+    def test_rules_candidate_preserves_both_live_variants(self):
+        approved = Path("firestore.rules").read_bytes().replace(b"\r\n", b"\n").strip()
+        original = approved.replace(BETA_RULES, b"", 1)
+        self.assertIn(WATCH_RULE, original)
+        self.assertEqual(rules_candidate(original, original, approved),approved)
+        self.assertEqual(rules_candidate(approved, original, approved),approved)
+        original_without_watch = without_trading_watch(original)
+        approved_without_watch = without_trading_watch(approved)
+        self.assertEqual(rules_candidate(original_without_watch, original, approved),approved_without_watch)
+        self.assertEqual(rules_candidate(approved_without_watch, original, approved),approved_without_watch)
+        self.assertEqual(approved_without_watch.replace(BETA_RULES,b"",1),original_without_watch)
+        self.assertNotIn(WATCH_RULE,approved_without_watch)
+        for unexpected in (original+b"// drift",approved_without_watch.replace(b"allow read, write: if false",b"allow read, write: if true",1)):
+            with self.assertRaises(RuntimeError):
+                rules_candidate(unexpected,original,approved)
+        with self.assertRaises(RuntimeError):
+            rules_candidate(original,original,approved.replace(BETA_ANCHOR,b"    match /unreviewed/{id} {",1))
 
     def test_bundles_only_five_approved_public_files(self):
         manifest,blobs=bundle()

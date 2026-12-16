@@ -98,18 +98,76 @@ def cloud_json(client, url):
     return response.json()
 
 
-def rules_preflight(client):
+# The live rules were independently compared with the approved baseline.
+# The only difference was the absence of this unrelated trading-watch stanza.
+# Never add or remove it as a side effect of publishing the beta feature.
+WATCH_RULE = b"""    match /trading_watch_preferences/{uid} {
+      allow read, create, update, delete: if isOwner(uid) || isAdminOrDev();
+    }
+
+"""
+BETA_RULES = b"""    // Beta mailing records are exclusively handled by the server and authorised
+    // operational tooling. No website or signed-in client can query addresses.
+    match /uag_website_beta_subscriptions/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_pending/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_rate_limits/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_delivery_receipts/{id} {
+      allow read, write: if false;
+    }
+    match /uag_website_beta_campaigns/{id} {
+      allow read, write: if false;
+    }
+
+"""
+BETA_ANCHOR = b"    match /wall_of_legends/{docId} {"
+RULES_WITHOUT_WATCH = Path(".uag-beta-test-without-watch.rules")
+DEPLOY_RULES = Path(".uag-beta-deploy.rules")
+DEPLOY_CONFIG = Path(".uag-beta-deploy.json")
+
+
+def without_trading_watch(rules: bytes) -> bytes:
+    rules = canonical(rules).strip()
+    if rules.count(WATCH_RULE) != 1:
+        raise RuntimeError("Reviewed trading-watch stanza has changed; stop and reconcile.")
+    return rules.replace(WATCH_RULE, b"", 1)
+
+
+def rules_candidate(actual: bytes, original: bytes, approved: bytes) -> bytes:
+    actual, original, approved = (canonical(data).strip() for data in (actual, original, approved))
+    if original.count(BETA_ANCHOR) != 1 or approved != original.replace(
+            BETA_ANCHOR, BETA_RULES + BETA_ANCHOR, 1):
+        raise RuntimeError("Approved beta rules change more than the five private collections.")
+    original_without_watch = without_trading_watch(original)
+    approved_without_watch = without_trading_watch(approved)
+    if actual in (original, approved):
+        return approved
+    if actual in (original_without_watch, approved_without_watch):
+        return approved_without_watch
+    raise RuntimeError("Live shared Firestore rules differ from both reviewed variants. Stop and reconcile.")
+
+
+def rules_preflight(client, prepare=False):
     release = cloud_json(client, f"https://firebaserules.googleapis.com/v1/projects/{PROJECT}/releases/cloud.firestore")
     ruleset = cloud_json(client, "https://firebaserules.googleapis.com/v1/" + release["rulesetName"])
     files = ruleset["source"]["files"]
     if len(files) != 1:
         raise RuntimeError("Live rules contain multiple source files; review before deployment")
     actual = canonical(files[0]["content"].encode()).strip()
-    original = canonical(subprocess.check_output(["git", "show", BASE + ":firestore.rules"])).strip()
-    approved = canonical(Path("firestore.rules").read_bytes()).strip()
-    if actual not in (original, approved):
-        raise RuntimeError("Live shared Firestore rules differ from this reviewed baseline. Stop and reconcile.")
-    print("Shared Firestore rules match the reviewed baseline or beta version.")
+    original = subprocess.check_output(["git", "show", BASE + ":firestore.rules"])
+    approved = Path("firestore.rules").read_bytes()
+    candidate = rules_candidate(actual, original, approved)
+    print("Shared Firestore rules match a reviewed variant; unrelated live permissions preserved.")
+    if prepare:
+        DEPLOY_RULES.write_bytes(candidate + b"\n")
+        DEPLOY_CONFIG.write_text(json.dumps({"firestore": {"rules": str(DEPLOY_RULES)}}))
+        print("Prepared scoped rules release with five private beta collection restrictions.")
+    return candidate
 
 
 def require_deployed_function(client):
@@ -222,6 +280,9 @@ def publish(client):
 
 
 def main():
+    if sys.argv[1:] == ["--prepare-emulator-rules"]:
+        RULES_WITHOUT_WATCH.write_bytes(without_trading_watch(Path("firestore.rules").read_bytes()) + b"\n")
+        return
     from google.auth.transport.requests import AuthorizedSession
     from google.oauth2 import service_account
     credentials = service_account.Credentials.from_service_account_info(
@@ -232,6 +293,8 @@ def main():
     with AuthorizedSession(credentials) as session:
         if sys.argv[1:] == ["--check-rules"]:
             rules_preflight(session)
+        elif sys.argv[1:] == ["--prepare-rules"]:
+            rules_preflight(session, prepare=True)
         elif not sys.argv[1:]:
             rules_preflight(session)
             if hosting.live_version(session) is None:
