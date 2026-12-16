@@ -103,7 +103,40 @@ jobs:
           printf '%s' "$FIREBASE_CREDENTIALS_JSON" > "$RUNNER_TEMP/uag-beta-firebase.json"
           chmod 600 "$RUNNER_TEMP/uag-beta-firebase.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/uag-beta-firebase.json"
-          "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" functions:secrets:access UAG_BETA_RESEND_API_KEY --project unite-a-gamer > /dev/null
+          # Verify the same production secret directly, without logging its payload.
+          # A principal fingerprint and the HTTP status make denied access diagnosable.
+          python - <<'PY'
+          import base64, hashlib, os, re
+          from google.auth.transport.requests import AuthorizedSession
+          from google.oauth2 import service_account
+          credentials = service_account.Credentials.from_service_account_file(
+              os.environ['GOOGLE_APPLICATION_CREDENTIALS'],
+              scopes=['https://www.googleapis.com/auth/cloud-platform'])
+          if credentials.project_id != 'unite-a-gamer':
+              raise SystemExit('Wrong Firebase deployment credential project')
+          print('Deployment principal fingerprint: ' + hashlib.sha256(
+              credentials.service_account_email.encode()).hexdigest()[:16], flush=True)
+          url = ('https://secretmanager.googleapis.com/v1/projects/unite-a-gamer/'
+                 'secrets/UAG_BETA_RESEND_API_KEY/versions/latest:access')
+          with AuthorizedSession(credentials) as session:
+              response = session.get(url, timeout=30)
+          if response.status_code != 200:
+              try:
+                  status = response.json().get('error', {}).get('status', 'UNKNOWN')
+              except ValueError:
+                  status = 'UNKNOWN'
+              if not re.fullmatch(r'[A-Z_]+', str(status)):
+                  status = 'UNKNOWN'
+              raise SystemExit(f'Secret Manager preflight failed: HTTP {response.status_code} ({status})')
+          try:
+              value = base64.b64decode(response.json()['payload']['data'], validate=True)
+          except (ValueError, KeyError, TypeError):
+              raise SystemExit('Secret Manager returned an invalid secret payload')
+          if not re.fullmatch(rb're_[A-Za-z0-9_-]{20,}', value):
+              raise SystemExit('Stored credential does not match Resend key format')
+          del value, response
+          print('Production Resend secret access and format verified; secret value not logged.')
+          PY
           python scripts/publish_beta_website.py --check-rules
       - name: Deploy only the beta Functions and reviewed rules
         env:
