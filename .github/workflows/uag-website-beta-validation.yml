@@ -11,6 +11,7 @@ on:
       - 'web/public-assets/beta.*'
       - 'web/privacy.html'
       - 'functions/uag_beta_*.js'
+      - 'deployment/website-beta/**'
       - 'functions/tests/uag_beta_*'
       - 'functions/index.js'
       - 'firestore.rules'
@@ -114,36 +115,46 @@ jobs:
           assert.ok(!/STRIPE_|require\(['"]stripe['"]\)/i.test(beta), 'Unexpected Stripe dependency in beta source');
           const stage = 'uag-beta-functions-deploy';
           fs.mkdirSync(stage, { recursive: false });
-          for (const file of ['package-lock.json', 'uag_beta_registration.js']) {
-            fs.copyFileSync(path.join('functions', file), path.join(stage, file));
+          for (const file of ['package.json', 'package-lock.json']) {
+            fs.copyFileSync(path.join('deployment/website-beta', file), path.join(stage, file));
           }
-          const pkg = JSON.parse(fs.readFileSync('functions/package.json', 'utf8'));
-          pkg.main = 'index.js';
-          fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
+          fs.copyFileSync('functions/uag_beta_registration.js', path.join(stage, 'uag_beta_registration.js'));
+          const pkg = JSON.parse(fs.readFileSync(path.join(stage, 'package.json'), 'utf8'));
+          assert.deepEqual(Object.keys(pkg.dependencies).sort(), ['firebase-admin', 'firebase-functions']);
+          assert.equal(pkg.main, 'index.js');
+          assert.equal(pkg.engines.node, '22');
           const bootstrap = [
-            "const admin = require('firebase-admin');",
+            "const { initializeApp } = require('firebase-admin/app');",
+            "const { getFirestore } = require('firebase-admin/firestore');",
             "const { onRequest } = require('firebase-functions/v2/https');",
             "const { onSchedule } = require('firebase-functions/v2/scheduler');",
             "const { defineSecret } = require('firebase-functions/params');",
-            "admin.initializeApp();",
-            "const db = admin.firestore();",
+            "initializeApp();",
+            "const db = getFirestore();",
           ].join('\n');
           fs.writeFileSync(path.join(stage, 'index.js'), bootstrap + '\n\n' + beta + '\n');
           fs.writeFileSync('firebase.beta-functions.deploy.json',
             JSON.stringify({ functions: { source: stage, codebase: 'trading' } }, null, 2) + '\n');
           NODE
           node --check uag-beta-functions-deploy/index.js
-          npm ci --prefix uag-beta-functions-deploy
+          npm ci --prefix uag-beta-functions-deploy --omit=dev
+          npm audit --prefix uag-beta-functions-deploy --omit=dev --audit-level=moderate
           GCLOUD_PROJECT=demo-uag-beta node <<'NODE'
           const assert = require('node:assert/strict');
           const functions = require('./uag-beta-functions-deploy');
           assert.deepEqual(Object.keys(functions).sort(), ['uagBetaRegistration', 'uagBetaRegistrationCleanup']);
-          function secretKeys(fn) {
-            return (fn.__endpoint.secretEnvironmentVariables || []).map(secret =>
+          const endpoints = Object.fromEntries(Object.entries(functions).map(([name, fn]) =>
+            [name, JSON.parse(JSON.stringify(fn.__endpoint))]));
+          function secretKeys(endpoint) {
+            return (endpoint.secretEnvironmentVariables || []).map(secret =>
               typeof secret === 'string' ? secret : secret.key);
           }
-          assert.deepEqual(secretKeys(functions.uagBetaRegistration), ['UAG_BETA_RESEND_API_KEY']);
-          assert.deepEqual(secretKeys(functions.uagBetaRegistrationCleanup), []);
+          assert.deepEqual(secretKeys(endpoints.uagBetaRegistration), ['UAG_BETA_RESEND_API_KEY']);
+          assert.deepEqual(secretKeys(endpoints.uagBetaRegistrationCleanup), []);
+          assert.equal(endpoints.uagBetaRegistration.platform, 'gcfv2');
+          assert.deepEqual(endpoints.uagBetaRegistration.region, ['us-central1']);
+          assert.ok(endpoints.uagBetaRegistration.httpsTrigger);
+          assert.equal(endpoints.uagBetaRegistrationCleanup.scheduleTrigger.timeZone, 'Europe/London');
           console.log('Only beta endpoints discovered; no unrelated secrets requested.');
           NODE
       - name: Prepare production credentials and validate prerequisites
