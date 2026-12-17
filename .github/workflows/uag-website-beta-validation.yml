@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: 'Type DEPLOY_UAG_BETA for registration or DEPLOY_UAG_STATUS for homepage only'
+        description: 'Type DEPLOY_UAG_BETA for full deployment, DEPLOY_UAG_BETA_FINISH to verify active beta and publish, or DEPLOY_UAG_STATUS for homepage only'
         required: true
       smoke_email:
         description: 'Owner-controlled public business email for one verification email'
@@ -75,7 +75,7 @@ jobs:
 
   deploy-beta:
     needs: beta-validation
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY_UAG_BETA' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.confirm_production == 'DEPLOY_UAG_BETA' || inputs.confirm_production == 'DEPLOY_UAG_BETA_FINISH') }}
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 20
@@ -202,6 +202,7 @@ jobs:
           PY
           python scripts/publish_beta_website.py --check-rules
       - name: Deploy only the beta Functions and reviewed rules
+        if: ${{ inputs.confirm_production == 'DEPLOY_UAG_BETA' }}
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/uag-beta-firebase.json
           FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
@@ -209,6 +210,10 @@ jobs:
           "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --config firebase.beta-functions.deploy.json --only functions:trading:uagBetaRegistration,functions:trading:uagBetaRegistrationCleanup --project unite-a-gamer --non-interactive
           python scripts/publish_beta_website.py --prepare-rules
           "$RUNNER_TEMP/uag-deploy/node_modules/.bin/firebase" deploy --config .uag-beta-deploy.json --only firestore:rules --project unite-a-gamer --non-interactive
+      - name: Verify deployed beta functions and live privacy rules
+        env:
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
+        run: python scripts/publish_beta_website.py --verify-deployed-beta
       - name: Send one owner-approved verification email before exposing the form
         env:
           BETA_SMOKE_EMAIL: ${{ inputs.smoke_email }}

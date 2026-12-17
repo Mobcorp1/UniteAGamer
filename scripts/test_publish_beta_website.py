@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import patch, Mock
+import publish_beta_website as beta
 from pathlib import Path
 
 from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS, rules_candidate, without_trading_watch, BETA_RULES, BETA_ANCHOR, WATCH_RULE, status_index, STATUS_FILES, AssetReferences
@@ -105,6 +107,33 @@ class OverlayTests(unittest.TestCase):
                 rules_candidate(unexpected,original,approved)
         with self.assertRaises(RuntimeError):
             rules_candidate(original,original,approved.replace(BETA_ANCHOR,b"    match /unreviewed/{id} {",1))
+
+    def test_publish_requires_the_exact_active_private_rules(self):
+        approved = Path("firestore.rules").read_bytes().replace(b"\r\n", b"\n").strip()
+        original = approved.replace(BETA_RULES, b"", 1)
+        for actual in (original, without_trading_watch(original), approved, without_trading_watch(approved)):
+            with self.subTest(private_rules_active=BETA_RULES in actual):
+                remote = [{"rulesetName": "reviewed"}, {"source": {"files": [{"content": actual.decode()}]}}]
+                with patch.object(beta, "cloud_json", side_effect=remote), patch.object(
+                        beta.subprocess, "check_output", return_value=original):
+                    if BETA_RULES in actual:
+                        self.assertEqual(beta.rules_preflight(Mock(), require_active=True), actual)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "not active"):
+                            beta.rules_preflight(Mock(), require_active=True)
+
+    def test_finish_checks_the_cleanup_function(self):
+        for cleanup, accepted in (({"state": "ACTIVE"}, True), ({"state": "FAILED"}, False),
+                                   ({"state": "ACTIVE", "serviceConfig": {"secretEnvironmentVariables": [{"key": "unexpected"}]}}, False)):
+            with patch.object(beta, "rules_preflight") as rules, patch.object(beta, "require_deployed_function") as registration, patch.object(beta, "cloud_json", return_value=cleanup):
+                client = Mock()
+                if accepted:
+                    beta.verify_deployed_beta(client)
+                else:
+                    with self.assertRaises(RuntimeError):
+                        beta.verify_deployed_beta(client)
+                rules.assert_called_once_with(client, require_active=True)
+                registration.assert_called_once_with(client)
 
     def test_bundles_only_five_approved_public_files(self):
         manifest,blobs=bundle()

@@ -222,7 +222,7 @@ def rules_candidate(actual: bytes, original: bytes, approved: bytes) -> bytes:
     raise RuntimeError("Live shared Firestore rules differ from both reviewed variants. Stop and reconcile.")
 
 
-def rules_preflight(client, prepare=False):
+def rules_preflight(client, prepare=False, require_active=False):
     release = cloud_json(client, f"https://firebaserules.googleapis.com/v1/projects/{PROJECT}/releases/cloud.firestore")
     ruleset = cloud_json(client, "https://firebaserules.googleapis.com/v1/" + release["rulesetName"])
     files = ruleset["source"]["files"]
@@ -232,7 +232,11 @@ def rules_preflight(client, prepare=False):
     original = subprocess.check_output(["git", "show", BASE + ":firestore.rules"])
     approved = Path("firestore.rules").read_bytes()
     candidate = rules_candidate(actual, original, approved)
+    if require_active and actual != candidate:
+        raise RuntimeError("Approved private beta rules are not active; refusing website release.")
     print("Shared Firestore rules match a reviewed variant; unrelated live permissions preserved.")
+    if require_active:
+        print("The five private beta collection restrictions are active.")
     if prepare:
         DEPLOY_RULES.write_bytes(candidate + b"\n")
         DEPLOY_CONFIG.write_text(json.dumps({"firestore": {"rules": str(DEPLOY_RULES)}}))
@@ -260,6 +264,18 @@ def require_deployed_function(client):
     if service_id != "uagbetaregistration":
         raise RuntimeError("Unexpected beta registration service")
     return service_id
+
+
+def verify_deployed_beta(client):
+    rules_preflight(client, require_active=True)
+    require_deployed_function(client)
+    cleanup = cloud_json(client, f"https://cloudfunctions.googleapis.com/v2/projects/{PROJECT}/locations/"
+                         "us-central1/functions/uagBetaRegistrationCleanup")
+    if cleanup.get("state") != "ACTIVE":
+        raise RuntimeError("Beta registration cleanup function is not active")
+    if cleanup.get("serviceConfig", {}).get("secretEnvironmentVariables"):
+        raise RuntimeError("Unexpected secret on beta cleanup function")
+    print("Both beta functions are active and reviewed privacy rules are deployed.")
 
 
 def publish(client, status_only=False):
@@ -395,10 +411,12 @@ def main():
             rules_preflight(session)
         elif sys.argv[1:] == ["--prepare-rules"]:
             rules_preflight(session, prepare=True)
+        elif sys.argv[1:] == ["--verify-deployed-beta"]:
+            verify_deployed_beta(session)
         elif sys.argv[1:] == ["--publish-status-only"]:
             publish(session, status_only=True)
         elif not sys.argv[1:]:
-            rules_preflight(session)
+            verify_deployed_beta(session)
             if hosting.live_version(session) is None:
                 raise RuntimeError("Live website not found")
             publish(session)
