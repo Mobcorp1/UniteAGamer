@@ -64,6 +64,8 @@ def config_with_beta(config: dict, service_id: str) -> dict:
 def status_index(index: bytes, legacy=False) -> bytes:
     """Derive the reviewed public status page; no collection or beta API calls."""
     page = canonical(index).decode("utf-8")
+    if "/studio/show.js" in page:
+        page = page.replace("Register your interest</a>", "Beta registration</a>")
     page, count = re.subn(
         r'<section class="container section beta-section" id="beta-signup".*?</section>',
         '''<section class="container section beta-section" id="beta-signup" aria-labelledby="beta-heading">
@@ -85,7 +87,7 @@ def status_index(index: bytes, legacy=False) -> bytes:
     for before, after in (
         ("Register for beta testing and email updates for the apps you choose.", "Beta registrations opening soon."),
         ("Join the Unite A Gamer beta testing list.", "Beta registrations opening soon."),
-        ("Register to test Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA 6 Hub.", "Explore three UAG apps in development. Beta registrations opening soon."),
+        (("Register to test Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA Hub." if "/studio/show.js" in page else "Register to test Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA 6 Hub."), "Explore three UAG apps in development. Beta registrations opening soon."),
         ("Choose the ones you want to help shape.", "Beta registrations opening soon."),
         ("Join the beta", "Beta news"),
     ):

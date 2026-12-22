@@ -8,7 +8,7 @@ const COLLECTION = 'uag_website_beta_subscriptions';
 const PREFIX = `projects/${PROJECT}/databases/(default)/documents/${COLLECTION}/`;
 const BASE = 'https://firestore.googleapis.com/v1/' + PREFIX.slice(0,-1);
 const APPS = {uag:'UAG',arc:'ARC-RAIDERS',gta:'GTA-HUB'};
-const FIELDS = ['email','apps','platforms','consentVersion','consentRequestedAt','confirmedAt','playTesterConsent','playConsentVersion'];
+const FIELDS = ['email','apps','platforms','consentVersion','consentRequestedAt','confirmedAt','playTesterConsent','playConsentVersion','playApps'];
 const PLAY_VERSION = '2026-12-16-play-v1';
 const VALID_CONSENT = '2026-12-14-v1';
 
@@ -43,7 +43,8 @@ function parseRecord(doc, snapshot) {
       f.playConsentVersion?.stringValue===PLAY_VERSION;
   // Do not emit spreadsheet formula-looking values in CSV. Retain them in a
   // separate protected JSON file for individual owner review, not bulk upload.
-  return {email,apps,platforms,play,safe:!/^[-+=@]/.test(email)};
+  const playApps = play ? (f.playApps ? list(f.playApps,apps,false) : apps) : [];
+  return {email,apps,platforms,play,playApps,safe:!/^[-+=@]/.test(email)};
 }
 async function readRegistry(token, fetcher=fetch, clock=Date.now) {
   if (typeof token !== 'string' || !token.trim() || /\s/.test(token)) throw new Error('Google Cloud authentication required.');
@@ -90,14 +91,14 @@ function planExport({rows,readTime}) {
   for (const [id,label] of Object.entries(APPS)) {
     const selected=rows.filter(x=>x.apps.includes(id));
     const safe=selected.filter(x=>x.safe);
-    const play=safe.filter(x=>x.play).map(x=>x.email).sort();
+    const play=safe.filter(x=>(x.playApps ?? (x.play ? x.apps : [])).includes(id)).map(x=>x.email).sort();
     if (safe.length) files.set(label+'-verified-interest.csv',csv(safe.map(x=>x.email)));
     const batches=[];
     for (let i=0;i<play.length;i+=2000) {
       const filename=label+'-google-play'+(play.length>2000?'-'+String(i/2000+1).padStart(3,'0'):'')+'.csv';
       files.set(filename,csv(play.slice(i,i+2000))); batches.push(filename);
     }
-    apps[id]={verifiedInterest:selected.length,googlePlayReady:play.length,androidWithoutPlayConsent:selected.filter(x=>x.platforms.includes('android')&&!x.play).length,manualReview:selected.filter(x=>!x.safe).length,internalTrack100LimitExceeded:play.length>100,googlePlayFiles:batches};
+    apps[id]={verifiedInterest:selected.length,googlePlayReady:play.length,androidWithoutPlayConsent:selected.filter(x=>x.platforms.includes('android')&&!(x.playApps ?? (x.play ? x.apps : [])).includes(id)).length,manualReview:selected.filter(x=>!x.safe).length,internalTrack100LimitExceeded:play.length>100,googlePlayFiles:batches};
   }
   const summary={project:PROJECT,collection:COLLECTION,snapshot:readTime,verifiedUnique:rows.length,manualReview:manual.length,apps,
     note:'Only files named google-play are intended for Google Play. No empty CSVs. Upload replaces the chosen Play email list: keep required manually added testers and check removals. Internal track allows 100 testers total; closed testing allows up to 2000 per list. Refresh before each upload. No upload performed.'};

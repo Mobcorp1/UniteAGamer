@@ -11,6 +11,11 @@ on:
       - 'web/public-assets/beta.*'
       - 'web/privacy.html'
       - 'functions/uag_beta_*.js'
+      - 'functions/uag_participation.js'
+      - 'functions/uag_catalogue.json'
+      - 'scripts/uag_operations.cjs'
+      - 'web/public-assets/participate.js'
+      - 'web/public-assets/studio/**'
       - 'deployment/website-beta/**'
       - 'functions/tests/uag_beta_*'
       - 'functions/index.js'
@@ -46,6 +51,12 @@ jobs:
       - name: Validate all Functions tests and syntax
         run: |
           node --check functions/index.js
+          npm ci --prefix deployment/website-beta --ignore-scripts --engine-strict
+          npm audit --prefix deployment/website-beta --omit=dev --audit-level=moderate
+          python3 scripts/build_portfolio.py
+          git diff --exit-code -- web
+          python3 scripts/check_website_release.py
+          node --check functions/uag_participation.js
           node --check functions/uag_beta_registration.js
           node --check functions/uag_beta_notify.js
           node --check scripts/uag_beta_export.cjs
@@ -54,12 +65,15 @@ jobs:
           python3 scripts/test_publish_beta_website.py
       - name: Install test-only browser tooling
         run: |
-          npm install --prefix "$RUNNER_TEMP/uag-browser" playwright@1.54.2
-          "$RUNNER_TEMP/uag-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/uag-browser" playwright@1.60.0 @axe-core/playwright@4.14.1
+          "$RUNNER_TEMP/uag-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
       - name: Exercise responsive site and registration interactions
         env:
           NODE_PATH: ${{ runner.temp }}/uag-browser/node_modules
-        run: node functions/tests/uag_beta_browser_test.cjs
+        run: |
+          node functions/tests/uag_beta_browser_test.cjs
+          node functions/tests/uag_portfolio_browser.cjs
+          node functions/tests/uag_showcase_browser.cjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -71,7 +85,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/uag-rules/node_modules
         run: |
           python3 scripts/publish_beta_website.py --prepare-emulator-rules
-          "$RUNNER_TEMP/uag-rules/node_modules/.bin/firebase" emulators:exec --project demo-uag-beta --only firestore "node functions/tests/uag_beta_rules_emulator.cjs && UAG_BETA_RULES_FILE=.uag-beta-test-without-watch.rules node functions/tests/uag_beta_rules_emulator.cjs"
+          "$RUNNER_TEMP/uag-rules/node_modules/.bin/firebase" emulators:exec --project demo-uag-beta --only firestore "node functions/tests/uag_beta_rules_emulator.cjs && UAG_BETA_RULES_FILE=.uag-beta-test-without-watch.rules node functions/tests/uag_beta_rules_emulator.cjs && node functions/tests/uag_participation_emulator.cjs"
 
   deploy-beta:
     needs: beta-validation
@@ -119,7 +133,9 @@ jobs:
           for (const file of ['package.json', 'package-lock.json']) {
             fs.copyFileSync(path.join('deployment/website-beta', file), path.join(stage, file));
           }
-          fs.copyFileSync('functions/uag_beta_registration.js', path.join(stage, 'uag_beta_registration.js'));
+          for (const file of ['uag_beta_registration.js','uag_participation.js','uag_catalogue.json']) {
+            fs.copyFileSync(path.join('functions',file), path.join(stage,file));
+          }
           const pkg = JSON.parse(fs.readFileSync(path.join(stage, 'package.json'), 'utf8'));
           assert.deepEqual(Object.keys(pkg.dependencies).sort(), ['firebase-admin', 'firebase-functions']);
           assert.equal(pkg.main, 'index.js');

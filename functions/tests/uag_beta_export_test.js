@@ -89,3 +89,8 @@ test('write only to empty folder, no overwrites, no symlink redirection, rollbac
     if(process.platform!=='win32'){const redirect=path.join(root,'link');fs.symlinkSync(out,redirect);assert.throws(()=>writeFiles(redirect,plan([]).files));}
   } finally {fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('Play export never extends consent to newly added apps without permission',()=>{
+ const d=doc('scoped@example.com',['uag','gta']); d.fields.playApps=array(['uag']);
+ const {files}=plan([d]); assert(files.has('UAG-google-play.csv')); assert(!files.has('GTA-HUB-google-play.csv')); assert(files.has('GTA-HUB-verified-interest.csv'));
+});

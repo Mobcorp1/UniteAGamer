@@ -49,7 +49,7 @@ class OverlayTests(unittest.TestCase):
         legacy = status_index(original, legacy=True)
         self.assertIn(b'Follow development</a>', legacy)
         self.assertIn(b'Beta news', legacy)
-        for name in (b"Unite A Gamer", b"UAG ARC Raiders Hub", b"UAG GTA 6 Hub",
+        for name in (b"Unite A Gamer", b"UAG ARC Raiders Hub", b"UAG GTA Hub",
                      b'/app.html', b'/guides/', b"/tools/"):
             self.assertIn(name, page)
         for forbidden in (b"<form", b"/api/beta/", b"/public-assets/beta.js", b"data-beta-app=", b"Join the beta"):

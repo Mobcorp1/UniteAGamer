@@ -67,3 +67,7 @@ Thumbs.db
 
 # Local UAG pass backups
 .pass_backups/
+
+/deployment/website-beta/node_modules/
+/uag-beta-functions-deploy/
+/firebase.beta-functions.deploy.json

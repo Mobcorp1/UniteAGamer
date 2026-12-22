@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {initializeTestEnvironment,assertFails}=require('@firebase/rules-unit-testing');
 const {doc,getDoc,setDoc,deleteDoc,collection,getDocs}=require('firebase/firestore');
-const {COLLECTIONS}=require('../uag_beta_registration');
+const COLLECTIONS={...require('../uag_beta_registration').COLLECTIONS,...require('../uag_participation').tables};
 
 (async()=>{
   assert(process.env.FIRESTORE_EMULATOR_HOST,'This test must use a Firestore emulator.');
@@ -22,6 +22,6 @@ const {COLLECTIONS}=require('../uag_beta_registration');
         await assertFails(deleteDoc(doc(db,name,'test')));
       }
     }
-    console.log('PASS: all five beta collections are inaccessible to anonymous, signed-in and custom-claim admin SDK clients.');
-  }finally{await env.cleanup();}
+    console.log('PASS: all website collections are inaccessible to anonymous, signed-in and custom-claim admin SDK clients.');
+  }finally{await env.clearFirestore();await env.cleanup();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

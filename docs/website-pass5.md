@@ -1,0 +1,4 @@
+# Release gates
+Run scripts/Check-UAGRelease.ps1 from the worktree. This is local validation only; npm needs registry access. The engine-strict gate intentionally blocks incompatible dependencies; no dependency versions are changed. Do not bypass failures. The previous status-only homepage tests refer to an obsolete homepage baseline and need reconciliation before claiming full regression coverage.
+
+Before release: verify all three app CTAs and cumulative beta choices, confirmation, unsubscribe, mobile layouts, tool persistence/export, private dashboard read-only preview and CSV output. Do not send campaigns during acceptance. Review the PASS 4 read-only hosting plan, including route configuration and private rules. Do not publish until all gates pass. Keep generated staging files and credentials out of Git. Advertising remains off until Google CMP is published and tested, privacy notice reflects actual settings and review is approved.

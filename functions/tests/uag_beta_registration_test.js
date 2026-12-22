@@ -123,7 +123,7 @@ test('HTTP endpoint denies external origins and accepts only JSON POST',async()=
   assert.equal((await run({path:'/api/beta/unknown'})).code,404);
   assert.equal((await run()).code,200);
 });
-test('Google Play consent is separate, versioned, and activates only on confirmation; later withdrawal replaces it',async()=>{
+test('Google Play consent is separate, versioned, and activates only on confirmation; unchecked signup does not withdraw existing consent',async()=>{
   const {PLAY_CONSENT_VERSION}=require('../uag_beta_registration');
   const {svc,db,mails,advance}=setup();
   const opted={...req,playTesterConsent:true,playConsentVersion:PLAY_CONSENT_VERSION};
@@ -139,6 +139,41 @@ test('Google Play consent is separate, versioned, and activates only on confirma
   advance(61000);
   await svc.signup(req,'1.1.1.1');
   assert.equal(db.data.get(key(COLLECTIONS.active)).playTesterConsent,true);
+  assert.equal(mails.length,1);
+  assert.equal(db.data.get(key(COLLECTIONS.active)).playTesterConsent,true);
+});
+
+ test('verified identical signup does not send or modify consent, including reordered choices',async()=>{
+  const {svc,db,mails,advance}=setup();
+  await svc.signup(req,'1.1.1.1'); await svc.confirm(getLink(mails[0]));
+  const before=structuredClone(db.data.get(key(COLLECTIONS.active)));
+  advance(61000);
+  const response=await svc.signup({...req,apps:['arc','gta'],platforms:['web','android']},'1.1.1.1');
+  assert.equal(mails.length,1);
+  assert.deepEqual(db.data.get(key(COLLECTIONS.active)),before);
+  assert.equal(db.data.has(key(COLLECTIONS.pending)),false);
+  await svc.signup({...req,apps:['uag']},'1.1.1.1');
+  const pending=structuredClone(db.data.get(key(COLLECTIONS.pending)));
+  assert.equal(await svc.signup(req,'1.1.1.1'),response);
+  assert.deepEqual(db.data.get(key(COLLECTIONS.pending)),pending);
+  assert.match(await svc.confirm(getLink(mails[0])),/already confirmed/);
   await svc.confirm(getLink(mails[1]));
-  assert.equal(db.data.get(key(COLLECTIONS.active)).playTesterConsent,undefined);
+  assert.equal(db.data.get(key(COLLECTIONS.active)).firstConfirmedAt,before.firstConfirmedAt);
+});
+
+test('cumulative subscriptions, subsets, and scoped Play consent',async()=>{
+  const {PLAY_CONSENT_VERSION}=require('../uag_beta_registration');
+  const {svc,db,mails,advance}=setup();
+  const submit=async(apps,play=false)=>svc.signup({...req,apps,playTesterConsent:play,playConsentVersion:PLAY_CONSENT_VERSION},'1.1.1.1');
+  await submit(['uag'],true); await svc.confirm(getLink(mails[0]));
+  advance(61000); await submit(['arc']); await svc.confirm(getLink(mails[1]));
+  advance(61000); await submit(['gta']); await svc.confirm(getLink(mails[2]));
+  const record=db.data.get(key(COLLECTIONS.active));
+  assert.deepEqual(record.apps,['uag','arc','gta']); assert.deepEqual(record.playApps,['uag']);
+  await submit(['gta']); await submit(['uag','arc','gta']); await submit(['uag'],true);
+  assert.equal(mails.length,3); assert.deepEqual(db.data.get(key(COLLECTIONS.active)),record);
+  await submit(['arc','gta'],true); assert.equal(mails.length,4);
+  await svc.confirm(getLink(mails[3]));
+  assert.deepEqual(db.data.get(key(COLLECTIONS.active)).playApps,['uag','arc','gta']);
+  await submit(['uag','arc','gta'],true); assert.equal(mails.length,4);
 });

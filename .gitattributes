@@ -1,0 +1,3 @@
+# Keep the two crawler records byte-identical on Windows as well as Linux.
+/web/ads.txt text eol=lf
+/web/app-ads.txt text eol=lf

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" fill="none">
+  <defs>
+    <linearGradient id="spectrum">
+      <stop stop-color="#0ad5fe" stop-opacity="0"/>
+      <stop offset=".28" stop-color="#00edff"/>
+      <stop offset=".57" stop-color="#7c44ff"/>
+      <stop offset=".9" stop-color="#ff28ca"/>
+      <stop offset="1" stop-color="#ff4bc9" stop-opacity=".2"/>
+    </linearGradient>
+    <path id="ray" d="M360 661C780 700 824 281 1195 370S1570 512 1790 190"/>
+    <path id="arc" d="M490 624C897 724 1338 567 1754 -88"/>
+    <filter id="bloom" x="-20%" y="-30%" width="140%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <pattern id="stars" width="54" height="54" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#bfb3ff" opacity=".12"/>
+    </pattern>
+  </defs>
+  <path fill="url(#stars)" d="M540 0H1600V700H540Z"/>
+  <g stroke="url(#spectrum)">
+    <g filter="url(#bloom)" opacity=".6" stroke-width="9">
+      <use href="#ray"/><use href="#arc"/>
+    </g>
+    <use href="#ray" stroke-width="2" opacity=".86"/>
+    <use href="#ray" transform="translate(-26 3)" opacity=".55"/>
+    <use href="#ray" transform="translate(-64 -5)" opacity=".25"/>
+    <use href="#ray" transform="translate(-98 -12)" opacity=".18"/>
+    <use href="#ray" transform="translate(0 36)" opacity=".22"/>
+    <use href="#arc" stroke-width="2"/>
+    <use href="#arc" transform="translate(25 -3)" opacity=".7"/>
+    <use href="#arc" transform="translate(45 -6)" opacity=".32"/>
+    <use href="#arc" transform="translate(78 -7)" opacity=".18"/>
+    <use href="#arc" transform="translate(-50 -17)" opacity=".24"/>
+    <path opacity=".28" d="M520 -30Q1190 462 1640 350M240 720Q1080 15 1740 630"/>
+  </g>
+</svg>

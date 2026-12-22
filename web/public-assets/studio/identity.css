@@ -1,0 +1,34 @@
+/* Corporate navigation only. The standalone Flutter app owns its own theme. */
+@font-face {
+  font-family:Inter;
+  src:url("ui.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+:root { --cyan:#39ebfa; --pink:#ff65d2; --bg:#060716; --panel:#101326; --line:#292d47; --muted:#b1b8d0 }
+.site-header, .site-footer { background:#060716; border-color:#262941 }
+.site-header .brand img, .site-footer .brand img { width:165px; height:auto; max-width:48vw; display:block }
+.site-header .brand, .site-footer .brand { flex-shrink:0 }
+.site-header nav a:hover, .site-footer nav a:hover { color:var(--cyan) }
+.site-header nav { gap:12px 21px }
+:focus-visible { outline:3px solid var(--pink); outline-offset:4px }
+@media(max-width:960px) { .header-inner {flex-wrap:wrap; gap:8px; padding-block:12px} }
+@media(max-width:760px) {
+  .site-header .brand img, .site-footer .brand img { width:144px }
+  .site-header nav { gap:6px 14px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important }
+}
+body:not(.launch) .site-header nav,.site-network nav {display:flex;flex-wrap:wrap;gap:10px 17px;align-items:center}
+body:not(.launch) .header-inner {flex-wrap:wrap;gap:14px;padding-block:14px}
+.site-network {padding-block:22px}
+.site-network a {font-size:.89rem;color:#c5d0ee}
+.launch .paths-home {padding:54px 0 26px;border-block:1px solid #30334a}
+.launch .paths-home nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin:28px 0}
+.paths-home nav a {display:flex;align-items:center;justify-content:space-between;color:#f2f6ff;background:#12152b;padding:18px;border:1px solid #292e4c;border-radius:14px;font-size:1rem;font-weight:600;text-decoration:none}
+.paths-home nav a:after {content:"↗";color:#41e7fa}
+.paths-home nav a:hover {border-color:#af86ff}
+.more-tools {display:flex;gap:14px 22px;flex-wrap:wrap}
+.more-tools a {color:#67efff}
+@media(max-width:960px){body:not(.launch) .site-header {position:static}body:not(.launch) .site-header nav {max-width:100%;white-space:normal;overflow:visible}}

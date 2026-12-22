@@ -3,118 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#03060a">
+  <meta name="theme-color" content="#060716">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta name="description" content="Explore Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA 6 Hub. Register for beta testing and email updates for the apps you choose.">
+  <meta name="description" content="Explore Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA Hub. Register for beta testing and email updates for the apps you choose.">
   <meta name="google-adsense-account" content="ca-pub-2994575443987525">
   <title>Unite A Gamer | Gaming Apps &amp; Beta Testing</title>
   <link rel="canonical" href="https://uniteagamer.com/">
-  <link rel="icon" href="/public-assets/uag-brand-mark.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/public-assets/uag-mark.png">
+  <link rel="icon" href="/public-assets/studio/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/public-assets/studio/apple-touch-icon-180.png">
+  <link rel="preload" href="/public-assets/studio/ui.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/public-assets/site.css">
-  <meta property="og:title" content="Unite A Gamer — Level up your game">
+  <meta property="og:title" content="Unite A Gamer | Your games. Your crew.">
   <meta property="og:description" content="Three gaming apps in development. Join the Unite A Gamer beta testing list.">
   <meta property="og:url" content="https://uniteagamer.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Unite A Gamer">
-  <meta property="og:image" content="https://uniteagamer.com/public-assets/showcase/cinematic-poster.webp">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="720">
+  <meta property="og:image" content="https://uniteagamer.com/public-assets/studio/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://uniteagamer.com/public-assets/showcase/cinematic-poster.webp">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","headline":"Unite A Gamer | Gaming Apps & Beta Testing","description":"Register to test Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA 6 Hub.","url":"https://uniteagamer.com/","inLanguage":"en-GB","publisher":{"@type":"Organization","name":"Unite A Gamer","url":"https://uniteagamer.com/about/"},"image":"https://uniteagamer.com/public-assets/showcase/cinematic-poster.webp"}</script>
+  <meta name="twitter:image" content="https://uniteagamer.com/public-assets/studio/social.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","headline":"Unite A Gamer | Gaming Apps & Beta Testing","description":"Register to test Unite A Gamer, the UAG ARC Raiders Hub and UAG GTA Hub.","url":"https://uniteagamer.com/","inLanguage":"en-GB","publisher":{"@type":"Organization","name":"Unite A Gamer","url":"https://uniteagamer.com/about/"},"image":"https://uniteagamer.com/public-assets/studio/social.png"}</script>
   <link rel="stylesheet" href="/public-assets/beta.css">
   <script defer src="/public-assets/entry.js"></script>
-  <script defer src="/public-assets/beta.js?v=20261216-play"></script>
+  <script defer src="/public-assets/beta.js?v=20261217"></script>
+  <meta property="og:image:alt" content="Unite A Gamer — three gamers and a controller in cyan, purple and magenta">
+  <link rel="stylesheet" href="/public-assets/studio/identity.css">
+  <link rel="stylesheet" href="/public-assets/studio/home.css">
+  <script defer src="/public-assets/studio/show.js"></script>
 </head>
-<body class="uag-home">
+
+<body class="launch">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/" aria-label="Unite A Gamer home">
-      <img src="/public-assets/uag-brand-mark.svg" width="44" height="44" alt="">
-      <span>UNITE <span class="brand-sub">A GAMER</span></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="#apps">Apps</a><a href="/tools/">Tools</a><a href="/maps/">Maps</a><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/support">Support</a>
-      <a class="button button-small" href="#beta-signup">Join the beta <span aria-hidden="true">↓</span></a>
+    <a class="brand" href="/" aria-label="Unite A Gamer home"><img src="/public-assets/studio/lockup.webp" width="180" height="60" alt="Unite A Gamer"></a>
+    <button id="menu" hidden aria-controls="links" aria-expanded="false">Menu <span aria-hidden="true">☰</span></button>
+    <nav id="links" aria-label="Main navigation">
+      <a href="#apps">Our apps</a><a href="/tools/">Tools</a><a href="/maps/">Maps</a>
+      <a href="/guides/">Guides</a><a href="/gaming/">Explore</a><a href="/involved/">Get involved</a>
     </nav>
+    <a href="#beta-signup" class="button button-small">Join the beta <span aria-hidden="true">↗</span></a>
   </div>
 </header>
 <main id="main">
-  <section class="showcase-hero" aria-labelledby="hero-title">
-    <div class="hero-scenes" aria-hidden="true">
-      <div class="hero-scene hero-arc"><img src="/public-assets/showcase/arc-landscape.webp" width="1515" height="586" alt="" fetchpriority="high"></div>
-      <div class="hero-scene hero-gta"><img src="/public-assets/showcase/gta-sunset.webp" width="731" height="1300" alt="" fetchpriority="high"></div>
+  <section class="stage" id="cinematic" aria-label="Unite A Gamer showcase">
+    <div class="container opening">
+      <div class="statement">
+        <p class="eyebrow">Unite A Gamer</p>
+        <h1>Your games.<br><span>Your crew.</span></h1>
+        <p class="lead">Choose your game and platform, plan your next raid or track your finds in Leonida. Explore three apps in development at Unite A Gamer.</p>
+        <div class="hero-actions">
+          <a class="button" href="#apps">Explore the apps <span aria-hidden="true">↓</span></a>
+          <button id="watch" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg>Play showcase <small>0:30</small></button>
+        </div>
+      </div>
+      <div class="key-art" aria-hidden="true">
+        <div class="halo"></div>
+        <img fetchpriority="high" width="965" height="758" src="/public-assets/studio/emblem.webp" alt="">
+      </div>
     </div>
-    <div class="hero-shade"></div>
-    <div class="container hero-content">
-      <p class="eyebrow hero-kicker"><span></span> INDEPENDENT GAMING COMPANIONS</p>
-      <h1 id="hero-title">Play smarter.<br> <span>Game your way.</span></h1>
-      <p class="hero-lead">Less time searching. More time playing. Explore purpose-built tools for tracking progress, planning your next move and getting more from the games you love.</p>
-      <div class="actions"><a class="button" href="#beta-signup">Join the beta <span aria-hidden="true">↓</span></a><a class="button button-outline" href="#apps">Explore our apps <span aria-hidden="true">↓</span></a></div>
-      <div class="hero-foot"><span>BUILT BY GAMERS, FOR GAMERS</span></div>
+    <div class="player" hidden role="region" aria-label="30-second silent product showcase" tabindex="-1">
+      <button class="close" aria-label="Close showcase">×</button>
+      <div class="screen" aria-hidden="true"></div>
+      <p class="sr-only" id="description">The Unite A Gamer logo opens a tour of ARC blueprint tracking, trade listings and raid maps, the GTA collectible map and radio, and Unite A Gamer’s profile filters and gaming routines. Explore each screen in the app galleries below.</p>
+      <div class="transport">
+        <button id="play" aria-label="Pause" aria-describedby="description">Ⅱ</button>
+        <button id="restart" aria-label="Restart showcase">↺</button>
+        <output aria-live="off" for="seek">0:00</output>
+        <input id="seek" type="range" min="0" max="30" step=".1" value="0" aria-label="Showcase position">
+        <span>0:30</span>
+        <button id="expand" aria-label="Full screen" hidden>⛶</button>
+      </div>
+      <a class="button end-action" href="#beta-signup" hidden>Register your interest</a>
     </div>
   </section>
-  <section class="container section product-section" id="apps" aria-labelledby="apps-heading">
-    <div class="section-heading"><div><p class="eyebrow">THE UAG COLLECTION</p><h2 id="apps-heading">Your next adventure starts here.</h2></div><p>Three apps in development. Choose the ones you want to help shape.</p></div>
-    <div class="product-grid product-grid-beta">
-      <article class="product product-uag" id="uag-app">
-        <div class="product-art product-uag-art">
-          <div class="uag-brand-art" aria-hidden="true"><img src="/public-assets/uag-brand-mark.svg" width="160" height="160" alt=""></div>
-          <span class="product-status"><span></span> IN DEVELOPMENT</span>
-          <div class="product-identity"><img src="/public-assets/uag-brand-mark.svg" width="76" height="76" alt=""><div><p>GAMING / COMMUNITY</p><h3>Unite A Gamer</h3></div></div>
+  <section class="container" id="apps" aria-labelledby="apps-heading">
+    <div class="section-heading">
+      <div><p class="eyebrow">The UAG collection</p><h2 id="apps-heading">Meet the apps</h2></div>
+      <p>Three apps in development. Choose the ones you want to help shape.</p>
+    </div>
+    <div class="collection">
+      <article class="app-tile uag" aria-labelledby="title-uag">
+        <div class="art">
+          <img src="/public-assets/studio/emblem.webp" loading="lazy" alt="">
+          <span class="product-status">IN DEVELOPMENT</span>
         </div>
-        <div class="product-body">
-          <p>Our gaming community app brings players together around the games they love. Help shape the next step for the Unite A Gamer ecosystem.</p>
-          <ul class="feature-chips" aria-label="Unite A Gamer development focus"><li>Gaming community</li><li>Player connections</li><li>UAG ecosystem</li></ul>
-          <div class="product-actions"><a class="button" href="#beta-signup" data-beta-app="uag">Join the beta <span aria-hidden="true">↓</span></a></div>
-        </div>
-      </article>
-      <article class="product product-arc" id="arc-hub">
-        <div class="product-art">
-          <img class="product-scene" src="/public-assets/showcase/arc-journey.webp" width="1100" height="733" alt="Raider overlooking a ruined landscape beneath a colossal mechanical arch" loading="lazy" decoding="async">
-          <span class="product-status"><span></span> IN DEVELOPMENT</span>
-          <div class="product-identity"><img src="/public-assets/showcase/arc-icon-v2.webp" width="76" height="76" alt="" loading="lazy"><div><p>EXTRACTION / TACTICAL</p><h3>UAG ARC Raiders Hub</h3></div></div>
-        </div>
-        <div class="product-body">
-          <p>Know what you need. Plan your next raid. Organise blueprints, prepare equipment, follow map conditions and coordinate trades from one companion.</p>
-          <ul class="feature-chips" aria-label="ARC Hub features"><li>Blueprint tracker</li><li>Raid planning</li><li>Interactive maps</li><li>Trading &amp; crafting</li></ul>
-          <div class="product-actions"><a class="button" href="#beta-signup" data-beta-app="arc">Join the beta <span aria-hidden="true">↓</span></a><a class="text-link" href="/app.html">Open current web build ↗</a></div>
+        <div class="tile-body">
+          <div class="title-row">
+            <img src="/public-assets/studio/emblem.webp" loading="lazy" width="58" height="58" alt="">
+            <div><small>Community</small><h3 id="title-uag">Unite A Gamer</h3></div>
+          </div>
+          <p>Set your game and platform filters in Match-A-Gamer. Build a pre-game routine with DOSE and browse recipes for your next session.</p>
+          <button type="button" class="browse" data-product="uag" aria-label="View screens for Unite A Gamer" hidden>View screens <span aria-hidden="true">→</span></button><a href="/community/">Details ↗</a>
+          <div class="tile-links"><a class="button" href="#beta-signup" data-beta-app="uag" aria-label="Join the beta for Unite A Gamer">Join the beta <span aria-hidden="true">↗</span></a></div>
         </div>
       </article>
-      <article class="product product-gta" id="gta-hub">
-        <div class="product-art">
-          <img class="product-scene" src="/public-assets/showcase/gta-panorama.webp" width="1280" height="720" alt="Original UAG neon sunset artwork of a palm-lined waterfront and sports car" loading="lazy" decoding="async">
-          <span class="product-status"><span></span> IN DEVELOPMENT</span>
-          <div class="product-identity"><img src="/public-assets/showcase/gta-icon.webp" width="76" height="76" alt="" loading="lazy"><div><p>OPEN WORLD / DISCOVERY</p><h3>UAG GTA 6 Hub</h3></div></div>
+      <article class="app-tile arc" aria-labelledby="title-arc">
+        <div class="art">
+          <img src="/public-assets/showcase/arc-journey.webp" loading="lazy" alt="">
+          <span class="product-status">IN DEVELOPMENT</span>
         </div>
-        <div class="product-body">
-          <p>Discover more of Leonida with our upcoming companion for exploring locations, tracking collectibles, finding vehicles and weapons, and planning your own gaming sessions.</p>
-          <ul class="feature-chips" aria-label="GTA Hub development focus"><li>Interactive map</li><li>Collectible tracking</li><li>Vehicle &amp; weapon discovery</li><li>Run planning</li></ul>
-          <div class="product-actions"><a class="button button-gta" href="#beta-signup" data-beta-app="gta">Join the beta <span aria-hidden="true">↓</span></a><a class="text-link" href="https://www.youtube.com/@uniteagamer">Follow development ↗</a></div>
+        <div class="tile-body">
+          <div class="title-row">
+            <img src="/public-assets/showcase/arc-icon-v2.webp" loading="lazy" width="58" height="58" alt="">
+            <div><small>Raid planning</small><h3 id="title-arc">UAG ARC Raiders Hub</h3></div>
+          </div>
+          <p>Check which blueprints you need, put together a trade and plan a route on the raid map. Track Scrappy, workbenches and favourite loadouts.</p>
+          <button type="button" class="browse" data-product="arc" aria-label="View screens for UAG ARC Raiders Hub" hidden>View screens <span aria-hidden="true">→</span></button><a href="/arc-raiders/">Details ↗</a>
+          <div class="tile-links"><a class="button" href="#beta-signup" data-beta-app="arc" aria-label="Join the beta for UAG ARC Raiders Hub">Join the beta <span aria-hidden="true">↗</span></a><a href="/app.html">Open web build ↗</a></div>
+        </div>
+      </article>
+      <article class="app-tile gta" aria-labelledby="title-gta">
+        <div class="art">
+          <img src="/public-assets/showcase/gta-panorama.webp" loading="lazy" alt="">
+          <span class="product-status">IN DEVELOPMENT</span>
+        </div>
+        <div class="tile-body">
+          <div class="title-row">
+            <img src="/public-assets/showcase/gta-icon.webp" loading="lazy" width="58" height="58" alt="">
+            <div><small>Open world</small><h3 id="title-gta">UAG GTA Hub</h3></div>
+          </div>
+          <p>Filter the Leonida map, track collectibles and activities, and check your progress. Pick a station in UAG Radio for the drive.</p>
+          <button type="button" class="browse" data-product="gta" aria-label="View screens for UAG GTA Hub" hidden>View screens <span aria-hidden="true">→</span></button><a href="/gta-hub/">Details ↗</a>
+          <div class="tile-links"><a class="button" href="#beta-signup" data-beta-app="gta" aria-label="Join the beta for UAG GTA Hub">Join the beta <span aria-hidden="true">↗</span></a></div>
         </div>
       </article>
     </div>
+    <dialog id="gallery" aria-labelledby="gallery-title">
+      <div class="gallery-top"><h3 id="gallery-title"></h3><button class="close" aria-label="Close gallery" autofocus>×</button></div>
+      <a class="full-size" target="_blank" rel="noopener" aria-label="Open full-size screenshot in a new tab"><img alt=""></a>
+      <div class="gallery-nav">
+        <button aria-label="Previous screen">←</button>
+        <div aria-live="polite"><strong></strong><small></small></div>
+        <button aria-label="Next screen">→</button>
+      </div>
+    </dialog>
   </section>
   <section class="container section beta-section" id="beta-signup" aria-labelledby="beta-heading">
     <div class="beta-intro">
       <p class="eyebrow">EARLY ACCESS</p>
-      <h2 id="beta-heading">Help shape the future of UAG.</h2>
-      <p>Join our tester list and be first to hear when testing opens for the apps you choose. No account, payment or password needed.</p>
+      <h2 id="beta-heading">Register your interest</h2>
+      <p>Choose your apps and confirm your email. We’ll let you know when testing opens.</p>
       <ul class="beta-benefits"><li>Test new builds when places become available.</li><li>Share feedback and help improve the apps.</li><li>Receive beta invitations, testing news and launch updates.</li></ul>
       <p class="small muted">Registering your interest does not guarantee a testing place. You can unsubscribe at any time.</p>
     </div>
     <form class="beta-form" id="beta-form" method="post" action="/api/beta/signup">
       <label class="beta-label" for="beta-email">Email address</label>
-      <input id="beta-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+      <input id="beta-email" name="email" type="email" autocomplete="email" maxlength="254" pattern=".+@.+[.].+" placeholder="you@example.com" required>
       <fieldset>
         <legend>Which apps would you like to test?</legend>
         <label class="beta-choice beta-all"><input type="checkbox" id="beta-all"> <span>All three apps</span></label>
         <div class="beta-options">
           <label class="beta-choice"><input type="checkbox" name="apps" value="uag"><span>Unite A Gamer</span></label>
           <label class="beta-choice"><input type="checkbox" name="apps" value="arc"><span>UAG ARC Raiders Hub</span></label>
-          <label class="beta-choice"><input type="checkbox" name="apps" value="gta"><span>UAG GTA 6 Hub</span></label>
+          <label class="beta-choice"><input type="checkbox" name="apps" value="gta"><span>UAG GTA Hub</span></label>
         </div>
       </fieldset>
       <fieldset>
@@ -125,7 +168,7 @@
           <label class="beta-choice"><input type="checkbox" name="platforms" value="web"><span>Web browser</span></label>
         </div>
       </fieldset>
-      <label class="beta-choice beta-consent"><input type="checkbox" name="playTesterConsent" id="beta-play-consent" disabled><span>For Android testing, I agree that UAG may add this email to Google Play tester lists for my selected apps. Use the email address you sign in to Google Play with. (Optional; select Android above.)</span></label>
+      <label class="beta-choice beta-consent"><input type="checkbox" name="playTesterConsent" id="beta-play-consent" disabled><span>For Android testing, I agree that UAG may add this email to Google Play tester lists for my selected apps. Use the email address you sign in to Google Play with. (Optional, available when you select Android.)</span></label>
       <div class="beta-trap" aria-hidden="true"><label for="beta-website">Leave this field empty</label><input id="beta-website" name="website" tabindex="-1" autocomplete="off"></div>
       <label class="beta-choice beta-consent"><input type="checkbox" name="consent" id="beta-consent" required><span>I agree to receive beta invitations, testing news and launch updates by email about my selected UAG apps. See the <a href="/privacy#beta-testing">privacy notice</a>.</span></label>
       <button class="button beta-submit" id="beta-submit" type="submit">Register my interest</button>
@@ -133,19 +176,9 @@
       <noscript><p>Enable JavaScript to register for testing, or contact <a href="mailto:contact@mobcorp.co.uk">contact@mobcorp.co.uk</a>.</p></noscript>
     </form>
   </section>
-  <section class="section cinematic-section" id="cinematic" aria-labelledby="cinematic-heading">
-    <div class="container cinematic-grid">
-      <div><p class="eyebrow">UAG / IN MOTION</p><h2 id="cinematic-heading">From the wasteland<br>to the neon coast.</h2><p>Get a glimpse of the worlds behind our companion apps in a short cinematic made from original UAG project artwork.</p><p class="small muted">Original concept artwork · Not gameplay footage</p></div>
-      <div class="cinematic-frame">
-        <video controls playsinline preload="none" poster="/public-assets/showcase/cinematic-poster.webp" width="960" height="540" aria-label="Silent UAG cinematic showcase of ARC Raiders and GTA 6 companion artwork">
-          <source src="/public-assets/showcase/uag-cinematic.mp4" type="video/mp4">
-          Your browser does not support video playback. <a href="/public-assets/showcase/uag-cinematic.mp4">Download the cinematic showcase.</a>
-        </video>
-      </div>
-    </div>
-  </section>
+<section class="container paths-home" id="explore"><p class="eyebrow">Beyond the apps</p><h2>Explore Unite A Gamer</h2><nav class="paths" aria-label="Explore Unite A Gamer"><a href="/gaming/">Gaming apps</a><a href="/education/">Education &amp; books</a><a href="/publishing/">Publishing</a><a href="/careers/">Careers &amp; opportunities</a><a href="/clothing/">Clothing &amp; merchandise</a><a href="/involved/">Get involved</a><a href="/partnerships/">Partnerships</a><a href="/development/">About &amp; development</a><a href="/mobcorp/">Wider MobCorp portfolio</a></nav><div class="more-tools"><a href="/tools/raid-checklist/">Raid checklist</a><a href="/tools/collection-ledger/">Collection ledger</a><a href="/tools/session-budget/">Session budget</a><a href="/tools/practice-review/">Practice review</a><a href="/guides/squad-preparation/">Squad preparation</a></div></section>
 <section class="section container" id="uag-seo-tool-directory" aria-labelledby="uag-tool-directory-title"><div class="section-heading"><div><p class="eyebrow">ARC RAIDERS COMPANION SYSTEMS</p><h2 id="uag-tool-directory-title">Tools built for your next raid</h2></div><p>Blueprints, offers, crafting, loadouts, research and maps work best when planned together.</p></div><div class="guide-grid"><a class="guide-card guide-card-art" href="/tools/blueprint-tracker/"><img class="guide-art" src="/public-assets/showcase/arc-blueprints.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><h3>Blueprint Tracker</h3><p>Review all 91 slots, missing blueprints and spare copies.</p><span class="card-link">Explore blueprint tracking ↗</span></a><a class="guide-card guide-card-art" href="/tools/trading-hub/"><img class="guide-art" src="/public-assets/showcase/arc-trading.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><h3>Trading Hub</h3><p>Coordinate blueprint offers and check spare-copy counts.</p><span class="card-link">Explore trading ↗</span></a><a class="guide-card guide-card-art" href="/tools/crafting-planner/"><img class="guide-art" src="/public-assets/showcase/arc-loadout.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><h3>Crafting Planner</h3><p>Prepare materials before crafting or upgrading.</p><span class="card-link">Explore crafting ↗</span></a><a class="guide-card guide-card-art" href="/maps/"><img class="guide-art" src="/public-assets/showcase/arc-planning.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><h3>Interactive Maps</h3><p>Connect raid targets with locations and official conditions.</p><span class="card-link">Explore maps ↗</span></a></div><p class="seo-directory-link"><a href="/tools/">All ARC Raiders companion tools</a> · <a href="/guides/frozen-trail-upgrades/">Frozen Trail 2.0 upgrade guide</a> · <a href="/guides/research-station/">Research Station materials</a></p></section>
 <section class="section container" id="arc-guides" aria-labelledby="guides-heading"><div class="section-heading"><div><p class="eyebrow">ARC RAIDERS / FIELD GUIDES</p><h2 id="guides-heading">Get more from the hub</h2></div><p>Practical, original walkthroughs for the decisions you make between raids.</p></div><div class="guide-grid"><a class="guide-card guide-card-art" href="/guides/blueprint-tracking/"><img class="guide-art" src="/public-assets/showcase/arc-blueprints.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><span class="card-number" aria-hidden="true">01</span><h3>Blueprint tracking</h3><p>Keep ownership, spare copies and wanted blueprints straight.</p><span class="card-link">Read the guide <span aria-hidden="true">↗</span></span></a><a class="guide-card guide-card-art" href="/guides/raid-planning/"><img class="guide-art" src="/public-assets/showcase/arc-planning.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><span class="card-number" aria-hidden="true">02</span><h3>Raid planning</h3><p>Turn your missing blueprints into a practical plan for your next raid.</p><span class="card-link">Read the guide <span aria-hidden="true">↗</span></span></a><a class="guide-card guide-card-art" href="/guides/favourite-loadout/"><img class="guide-art" src="/public-assets/showcase/arc-loadout.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><span class="card-number" aria-hidden="true">03</span><h3>Favourite Loadout</h3><p>Prepare weapons, compatible attachments and quick-use items together.</p><span class="card-link">Read the guide <span aria-hidden="true">↗</span></span></a><a class="guide-card guide-card-art" href="/guides/safer-trading/"><img class="guide-art" src="/public-assets/showcase/arc-trading.webp" alt="" width="320" height="160" loading="lazy" decoding="async"><span class="card-number" aria-hidden="true">04</span><h3>Safer trading</h3><p>Agree the exchange, protect your account and record what actually happened.</p><span class="card-link">Read the guide <span aria-hidden="true">↗</span></span></a></div></section><section class="section container explanation"><div><p class="eyebrow">FROM COLLECTION TO ACTION</p><h2>One collection.<br> A more useful plan.</h2></div><div class="prose"><p>Learning a blueprint and finding another copy are different events. If you have learned a blueprint and hold two extra copies, record it as <strong>Owned</strong> with <strong>Dupes Owned: 2</strong>. That keeps your missing list useful and makes your spare copies easier to identify when considering a trade.</p><p>Use Raid Planner to focus on what you still need. Its regional conditions come from the official ARC Raiders map-conditions source; community drop reports add player observations. Treat those observations as clues when choosing a target, rather than promises that a particular item will appear.</p><p>Once you have a goal, Favourite Loadout gives you a place to prepare your equipment. Check the selected weapon’s compatible attachments and each quick-use slot. A prepared loadout is a planning record: you still need to equip those items in ARC Raiders before entering a raid.</p><p>The guides explain these distinctions with examples, including how to review a photo import and how to agree a trade without giving away account credentials.</p></div></section><section class="section container"><div class="callout"><p class="eyebrow">WHAT TO EXPECT</p><h2>A companion for your own decisions</h2><p>UAG records the information you enter and helps you organise it. It does not read your game account, equip items in the game or guarantee loot or trades. Check your current in-game inventory when correcting a record, and check the official conditions when an event time matters.</p><div class="actions"><a class="text-link" href="/about/">How we write these guides ↗</a><a class="text-link" href="/support">Get support ↗</a></div></div></section>
 <section class="section container" id="gta-guides" aria-labelledby="gta-guides-title"><div class="section-heading"><div><p class="eyebrow">GTA / PLANNING &amp; DISCOVERY</p><h2 id="gta-guides-title">Plan your next session</h2></div><p>Free, original planning resources while the full GTA Hub is in development. No account required.</p></div><div class="guide-grid"><a class="guide-card" href="/tools/gta-session-planner/"><h3>GTA session time-budget planner</h3><p>Choose which in-game targets fit your available play time using your own travel estimates, activity durations and priorities.</p><span class="card-link">Open free planner ↗</span></a><a class="guide-card" href="/guides/gta-collectible-planning/"><h3>Plan a collectible hunt without repeating work</h3><p>A checklist-led method for grouping targets, tracking completed finds and handling uncertain locations.</p><span class="card-link">Read the guide ↗</span></a><a class="guide-card" href="/guides/gta-performance-rankings/"><h3>Compare vehicles and equipment by purpose</h3><p>How to choose a useful ranking, distinguish measured performance from preferences, and find an acquisition point.</p><span class="card-link">Read the guide ↗</span></a><a class="guide-card" href="/guides/gta-location-verification/"><h3>Verify an in-game location before marking it complete</h3><p>Distinguish an exact map marker, general area, and conditional find; record evidence without guessing coordinates.</p><span class="card-link">Read the guide ↗</span></a></div></section>
 </main>
-<footer class="site-footer"><div class="container"><div class="footer-top"><a class="brand" href="/">UNITE <span class="brand-sub">A GAMER</span></a><nav aria-label="Footer navigation"><a href="#apps">Apps</a><a href="#beta-signup">Join the beta</a><a href="https://www.youtube.com/@uniteagamer">YouTube</a><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/subscriptions-refunds">Subscriptions &amp; refunds</a></nav></div><p>Original guides by Unite A Gamer · Operated by MobCorp Limited.</p><p>Independent, unofficial fan-made companion. Not affiliated with or endorsed by Embark Studios, Rockstar Games or Take-Two Interactive. ARC Raiders, Grand Theft Auto and related marks belong to their respective owners.</p><p><a href="mailto:contact@mobcorp.co.uk">contact@mobcorp.co.uk</a></p></div></footer></body></html>
+<footer class="site-footer"><div class="container"><div class="footer-top"><a class="brand" href="/" aria-label="Unite A Gamer home"><img src="/public-assets/studio/lockup.webp" width="180" height="60" alt="Unite A Gamer"></a><nav aria-label="Footer navigation"><a href="#apps">Apps</a><a href="#beta-signup">Join the beta</a><a href="https://www.youtube.com/@uniteagamer">YouTube</a><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/support">Support</a><a href="/involved/?manage=1#choose">Manage preferences</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/subscriptions-refunds">Subscriptions &amp; refunds</a></nav></div><p>Original guides by Unite A Gamer · Operated by MobCorp Limited.</p><p>Independent, unofficial fan-made companion. Not affiliated with or endorsed by Embark Studios, Rockstar Games or Take-Two Interactive. ARC Raiders, Grand Theft Auto and related marks belong to their respective owners.</p><p><a href="mailto:contact@mobcorp.co.uk">contact@mobcorp.co.uk</a></p></div></footer></body></html>

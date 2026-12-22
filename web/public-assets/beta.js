@@ -4,6 +4,7 @@
     const response = await fetch('/api/beta/' + action, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       credentials: 'same-origin', body: JSON.stringify(data),
+      ...(typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? {signal:AbortSignal.timeout(35000)} : {}),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.ok !== true) {
@@ -19,6 +20,9 @@
   if (form) {
     const all = document.getElementById('beta-all');
     const apps = Array.from(form.querySelectorAll('[name="apps"]'));
+    const requestedApp = new URLSearchParams(location.search).get('app');
+    const requestedChoice = apps.find(item => item.value === requestedApp);
+    if (requestedChoice) requestedChoice.checked = true;
     const status = document.getElementById('beta-status');
     const submit = document.getElementById('beta-submit');
     const android = form.querySelector('[name=platforms][value=android]');
@@ -43,7 +47,10 @@
     document.querySelectorAll('[data-beta-app]').forEach(link => {
       link.addEventListener('click', () => {
         const choice = apps.find(item => item.value === link.dataset.betaApp);
-        if (choice) choice.checked = true;
+        if (!choice) return;
+        choice.checked = true;
+        message(status, '');
+        document.getElementById('beta-email').focus({preventScroll:true});
         syncAll();
       });
     });
@@ -69,11 +76,13 @@
           playTesterConsent: android.checked && playConsent?.checked === true, playConsentVersion: '2026-12-16-play-v1',
         });
         message(status, result.message);
+        status.scrollIntoView({block:'nearest'});
         form.reset();
         syncAll();
         syncPlay();
       } catch (error) {
-        message(status, error.message || 'Registration failed. Please try again.', true);
+        message(status, error.name === 'TimeoutError' ? 'The request timed out. Check your inbox before trying again.' : error.message || 'Registration failed. Please try again.', true);
+        status.scrollIntoView({block:'nearest'});
       } finally {
         submit.disabled = false;
         submit.textContent = 'Register my interest';
