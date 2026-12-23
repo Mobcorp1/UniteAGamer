@@ -41,7 +41,8 @@ void main() {
       expect(html, contains('rel="canonical" href="$host$path"'));
       expect(html, contains('application/ld+json'));
       expect(html, contains('BreadcrumbList'));
-      expect(html, contains('href="/app.html'));
+      expect(html, contains('href="/?app=arc#beta-signup"'));
+      expect(html, isNot(contains('href="/app.html')));
       expect(html, contains('id="main"'));
       expect(html, contains('MobCorp Limited'));
       expect(html, contains('Independent, unofficial fan-made companion'));
@@ -96,13 +97,29 @@ void main() {
     },
   );
 
-  test('static SEO routes cannot be swallowed by Flutter SPA catchall', () {
-    final firebase = File('firebase.json').readAsStringSync();
-    expect(
-      firebase,
-      contains('!/@(guides|about|public-assets|tools|maps){,/**}'),
-    );
-    expect(firebase, contains('"destination": "/app.html"'));
+  test('public SEO routes remain open while the unfinished app is closed', () {
+    final hosting = (jsonDecode(File('firebase.json').readAsStringSync())
+        as Map<String, dynamic>)['hosting'] as Map<String, dynamic>;
+    final rewrites = hosting['rewrites'] as List<dynamic>;
+    expect(rewrites.any((r) => r['destination'] == '/app.html'), isFalse);
+    expect(rewrites.any((r) => r['source'] == '/api/beta/**'), isTrue);
+    final redirects = hosting['redirects'] as List<dynamic>;
+    for (final path in <String>[
+      '/app',
+      '/app/',
+      '/app.html',
+      '/main.dart.*',
+      '/flutter_bootstrap.js',
+      '/flutter.js',
+      '/manifest.json',
+      '/manifest-uag-v2.json',
+    ]) {
+      expect(
+        redirects.where((r) => r['source'] == path).single,
+        {'source': path, 'destination': '/arc-raiders/', 'type': 302},
+        reason: 'Public web app must stay closed: $path',
+      );
+    }
     expect(File('web/app.html').readAsStringSync(), contains('noindex,follow'));
     expect(
       File('web/index.html').readAsStringSync(),
