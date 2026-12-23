@@ -2,6 +2,8 @@ import unittest
 from unittest.mock import patch, Mock
 import publish_beta_website as beta
 from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
 
 from publish_beta_website import config_with_beta, bundle, candidate_files, selected_index, FILES, GTA_GUIDE_PATHS, rules_candidate, without_trading_watch, BETA_RULES, BETA_ANCHOR, WATCH_RULE, status_index, STATUS_FILES, AssetReferences
 
@@ -50,9 +52,9 @@ class OverlayTests(unittest.TestCase):
         self.assertIn(b'Follow development</a>', legacy)
         self.assertIn(b'Beta news', legacy)
         for name in (b"Unite A Gamer", b"UAG ARC Raiders Hub", b"UAG GTA Hub",
-                     b'/app.html', b'/guides/', b"/tools/"):
+                     b'/guides/', b"/tools/"):
             self.assertIn(name, page)
-        for forbidden in (b"<form", b"/api/beta/", b"/public-assets/beta.js", b"data-beta-app=", b"Join the beta"):
+        for forbidden in (b"/app.html", b"<form", b"/api/beta/", b"/public-assets/beta.js", b"data-beta-app=", b"Join the beta"):
             self.assertNotIn(forbidden, page)
         assets = AssetReferences()
         assets.feed(page.decode())
@@ -60,6 +62,37 @@ class OverlayTests(unittest.TestCase):
         self.assertNotIn("/public-assets/beta.js", assets.paths)
         with self.assertRaises(RuntimeError):
             status_index(b"<html>unknown</html>")
+
+    def test_public_pages_link_to_beta_not_unfinished_web_builds(self):
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.targets = []
+            def handle_starttag(self, tag, attrs):
+                if tag == "a":
+                    href = dict(attrs).get("href")
+                    if href:
+                        self.targets.append(href)
+        root = Path("web")
+        directories = ("about", "guides", "tools", "maps", "community", "arc-raiders",
+                       "gta-hub", "development", "gaming", "education", "publishing",
+                       "careers", "clothing", "mobcorp", "partnerships", "involved")
+        pages = [root / name for name in ("index.html", "privacy.html", "terms.html",
+                 "support.html", "subscriptions-refunds.html", "beta-preferences.html", "404.html")]
+        for directory in directories:
+            pages.extend((root / directory).rglob("*.html"))
+        for page in pages:
+            with self.subTest(page=str(page)):
+                self.assertTrue(page.is_file())
+                parser = Links()
+                parser.feed(page.read_text(encoding="utf-8"))
+                for href in parser.targets:
+                    self.assertFalse(urlsplit(href).path.lower().endswith("/app.html"), href)
+        home = (root / "index.html").read_text(encoding="utf-8")
+        for key in ("uag", "arc", "gta"):
+            self.assertIn(f'data-beta-app="{key}"', home)
+            self.assertIn(f'/involved/?project={key}&amp;type=news#choose', home)
+        self.assertIn('name="playTesterConsent"', home)
 
     def test_status_overlay_is_scoped_and_can_transition_to_full_beta(self):
         contents = {"index.html": status_index(Path("web/index.html").read_bytes()),
