@@ -64,13 +64,16 @@ for key,(title,headline,description) in sections.items():
     path.parent.mkdir(exist_ok=True)
     script='<script defer src="/public-assets/participate.js"></script>' if key=='involved' else ''
     privacy='<meta name="robots" content="noindex,nofollow">' if key=='involved' else ''
+    structured = json.dumps({'@context':'https://schema.org','@type':'CollectionPage','name':title,
+                             'url':f'https://uniteagamer.com/{key}/','description':description,
+                             'inLanguage':'en-GB','publisher':{'@type':'Organization','name':'MobCorp Ltd'}})
     path.write_bytes(f'''<!doctype html><html lang="en-GB"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">{privacy}
 <title>{esc(title)} | Unite A Gamer</title><meta name="description" content="{esc(description)}"><link rel="canonical" href="https://uniteagamer.com/{key}/">
 <meta property="og:image" content="https://uniteagamer.com/public-assets/studio/social.png"><meta property="og:title" content="{esc(title)} | Unite A Gamer">
 <link rel="icon" href="/public-assets/studio/favicon-64.png"><link rel="apple-touch-icon" href="/public-assets/studio/apple-touch-icon-180.png">
 <link rel="stylesheet" href="/public-assets/site.css"><link rel="stylesheet" href="/public-assets/studio/identity.css">
-<link rel="stylesheet" href="/public-assets/portfolio.css">{script}</head>
+<link rel="stylesheet" href="/public-assets/portfolio.css">{script}<script type="application/ld+json">{structured}</script></head>
 <body class="portfolio {key}"><a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container header-inner">{brand}<nav aria-label="Shortcuts"><a href="/#apps">Apps</a><a href="/tools/">Tools</a><a href="/about/">About</a><a href="/involved/#choose">Get involved</a></nav></div></header>
 <main class="container" id="main">

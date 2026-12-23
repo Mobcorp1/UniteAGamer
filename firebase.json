@@ -34,7 +34,7 @@
         "destination": "/support.html"
       },
       {
-        "source": "!/@(guides|about|public-assets|tools|maps|community|arc-raiders|gta-hub|development|gaming|education|publishing|careers|clothing|involved|partnerships|mobcorp){,/**}",
+        "source": "!/@(guides|about|public-assets|tools|maps){,/**}",
         "destination": "/app.html"
       }
     ],
