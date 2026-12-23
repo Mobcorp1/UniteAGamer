@@ -32,10 +32,6 @@
       {
         "source": "/support",
         "destination": "/support.html"
-      },
-      {
-        "source": "!/@(guides|about|public-assets|tools|maps){,/**}",
-        "destination": "/app.html"
       }
     ],
     "headers": [
@@ -228,6 +224,48 @@
             "value": "noindex, nofollow"
           }
         ]
+      }
+    ],
+    "redirects": [
+      {
+        "source": "/app",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/app/",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/app.html",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/main.dart.*",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/flutter_bootstrap.js",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/flutter.js",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/manifest.json",
+        "destination": "/arc-raiders/",
+        "type": 302
+      },
+      {
+        "source": "/manifest-uag-v2.json",
+        "destination": "/arc-raiders/",
+        "type": 302
       }
     ]
   },
