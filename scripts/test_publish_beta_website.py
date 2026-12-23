@@ -1,6 +1,9 @@
+import copy
+import json
 import unittest
 from unittest.mock import patch, Mock
 import publish_beta_website as beta
+import publish_website_pass4 as public_site
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
@@ -93,6 +96,38 @@ class OverlayTests(unittest.TestCase):
             self.assertIn(f'data-beta-app="{key}"', home)
             self.assertIn(f'/involved/?project={key}&amp;type=news#choose', home)
         self.assertIn('name="playTesterConsent"', home)
+
+    def test_public_web_build_closure_keeps_beta_and_other_routes(self):
+        local = json.loads(Path("firebase.json").read_text(encoding="utf-8"))["hosting"]
+        beta_rule = {"glob": "/api/beta/**", "run": {"serviceId": "uagbetaregistration", "region": "us-central1"}}
+        legal_rule = {"glob": "/privacy", "path": "/privacy.html"}
+        retained_redirect = {"glob": "/old-guide", "location": "/guides/", "statusCode": 301}
+        live = {"cleanUrls": True, "rewrites": [beta_rule, legal_rule,
+                {"glob": "**", "path": "/app.html"}],
+                "redirects": [retained_redirect], "headers": [{"glob": "/", "headers": {"Cache-Control": "no-cache"}}]}
+        original = copy.deepcopy(live)
+        closed = public_site.close_public_app(live, local)
+        self.assertEqual(live, original)
+        self.assertEqual(closed["rewrites"], [beta_rule, legal_rule])
+        self.assertEqual(closed["headers"], live["headers"])
+        self.assertTrue(closed["cleanUrls"])
+        self.assertEqual(closed["redirects"][-1], retained_redirect)
+        self.assertEqual({r["glob"] for r in closed["redirects"][:-1]}, set(public_site.CLOSED_APP_SOURCES))
+        self.assertTrue(all(r["statusCode"] == 302 and r["location"] == "/arc-raiders/" for r in closed["redirects"][:-1]))
+        self.assertEqual(public_site.close_public_app(closed, local), closed)
+        conflict = copy.deepcopy(live)
+        conflict["redirects"].append({"glob": "/app.html", "location": "/unexpected", "statusCode": 301})
+        with self.assertRaisesRegex(RuntimeError, "Conflicting app closure redirect"):
+            public_site.close_public_app(conflict, local)
+        with self.assertRaisesRegex(RuntimeError, "not present"):
+            public_site.close_public_app(live, {"redirects": [], "rewrites": []})
+
+    def test_public_overlay_includes_safe_entry_script(self):
+        overlay = public_site.collect()
+        self.assertIn("/public-assets/entry.js", overlay)
+        self.assertNotIn(b"window.location.replace", overlay["/public-assets/entry.js"])
+        self.assertNotIn("/app.html", overlay)
+        self.assertNotIn("/main.dart.js", overlay)
 
     def test_status_overlay_is_scoped_and_can_transition_to_full_beta(self):
         contents = {"index.html": status_index(Path("web/index.html").read_bytes()),
