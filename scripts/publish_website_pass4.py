@@ -1,5 +1,5 @@
 """Hosting-only release. Default is read-only planning; explicit version approval required."""
-import argparse, gzip, hashlib, json, os, subprocess, shutil, requests
+import argparse, copy, gzip, hashlib, json, os, subprocess, shutil
 from pathlib import Path
 from urllib.parse import urlparse
 import publish_cinematic_website as h
@@ -21,10 +21,37 @@ def collect():
     # Leave all existing logos, video files, app content and shared bundles untouched.
     for key in list(result):
         if key.startswith('/public-assets/') and not key.startswith('/public-assets/studio/') and key.split('/')[-1] not in {
-            'beta.js','catalogue.json','participate.js','portfolio.css','gta-session-planner.css','gta-session-planner.js',
+            'entry.js','beta.js','catalogue.json','participate.js','portfolio.css','gta-session-planner.css','gta-session-planner.js',
             'session-budget.js','pass2.css','pass2-tools.js'}:
             del result[key]
     return result
+
+# Keep the built artefacts available for a reviewed future release/rollback,
+# but prevent the unfinished Flutter client from being served by this public
+# site. Firebase Hosting evaluates redirects before static files and rewrites.
+CLOSED_APP_SOURCES = ["/app","/app/","/app.html","/main.dart.*","/flutter_bootstrap.js","/flutter.js","/manifest.json","/manifest-uag-v2.json"]
+CLOSED_APP_DESTINATION = '/arc-raiders/'
+
+def close_public_app(live, local):
+    config = copy.deepcopy(live)
+    desired = [{'glob': pattern, 'location': CLOSED_APP_DESTINATION, 'statusCode': 302}
+               for pattern in CLOSED_APP_SOURCES]
+    local_expected = [{'source': item['glob'], 'destination': item['location'], 'type': item['statusCode']}
+                      for item in desired]
+    if any(item not in local.get('redirects', []) for item in local_expected):
+        raise RuntimeError('Public app closure is not present in firebase.json')
+    if any(rule.get('destination') == '/app.html' for rule in local.get('rewrites', [])):
+        raise RuntimeError('Local Hosting configuration still exposes the app fallback')
+    existing = config.get('redirects', [])
+    for rule in existing:
+        if rule.get('glob') in CLOSED_APP_SOURCES and rule not in desired:
+            raise RuntimeError('Conflicting app closure redirect')
+    config['redirects'] = desired + [rule for rule in existing if rule.get('glob') not in CLOSED_APP_SOURCES]
+    # Remove only rewrites serving the Flutter entry point. Leave beta API,
+    # legal/support pages and all other routes and headers unchanged.
+    config['rewrites'] = [rule for rule in config.get('rewrites', [])
+                          if rule.get('path') != '/app.html']
+    return config
 
 def reviewed_config(live):
     config=beta.config_with_beta(live,'uagbetaregistration')
@@ -40,11 +67,11 @@ def reviewed_config(live):
             raise RuntimeError('Conflicting privacy header')
         if not other:
             config['headers'].append(item)
-    # Static files take precedence over rewrites. Keep existing application deep links.
-    return config
+    return close_public_app(config, local)
 
 def session(use_cli):
     if use_cli:
+        import requests
         client=requests.Session()
         token=subprocess.check_output([shutil.which('gcloud.cmd') or 'gcloud','auth','print-access-token'],text=True).strip()
         client.headers.update({'Authorization':'Bearer '+token,'x-goog-user-project':'unite-a-gamer'})
@@ -87,7 +114,7 @@ def main():
         if h.manifest(client,version)!=expected: raise RuntimeError('Manifest mismatch')
         final=h.api_json(client,'PATCH',version,params={'updateMask':'status'},json={'status':'FINALIZED'})
         if final['status']!='FINALIZED' or final.get('config')!=config or h.live_version(client)!=current: raise RuntimeError('Release precondition failed')
-        result=h.api_json(client,'POST',h.SITE+'/releases',params={'versionName':version},json={'message':'UAG PASS 6 showcase, education, publishing, participation and MobCorp portfolio'})
+        result=h.api_json(client,'POST',h.SITE+'/releases',params={'versionName':version},json={'message':'UAG public website: close unfinished web application access'})
         if result['version']['name']!=version: raise RuntimeError('Unexpected release result')
         print('Released',version,'Previous version:',current,'Live domain acceptance testing still required.')
 if __name__=='__main__': main()
