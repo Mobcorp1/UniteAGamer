@@ -1,6 +1,6 @@
 # Unite A Gamer website operations
 
-PASS 6 replaces the earlier website publication and dependency instructions. The website shares Hosting with the ARC Flutter client. Use the public overlay in `scripts/publish_website_pass4.py`. It now includes the PASS 6 sections. A full Hosting upload from this checkout could remove the Flutter client.
+PASS 6 replaces the earlier website publication and dependency instructions. The website shares Hosting with the ARC Flutter client. Use the public overlay in `scripts/publish_website_pass4.py`. It includes the PASS 6 sections and the public web-build closure. A full Hosting upload from this checkout could remove the Flutter client; do not use it for public content updates.
 
 ## Build and validation
 
@@ -13,7 +13,7 @@ Run the following additional checks from a private output directory, using absol
 - Run the beta browser test from the repository root. The showcase and portfolio browser scripts support a local run and a live read-only run with the argument `live`.
 - Run the beta rules and participation emulator scripts sequentially against the local demo-uag-beta emulator after installing the isolated runtime. Use UAG_BETA_RULES_FILE to select the reviewed rules snapshot. Both tests use synthetic data. No review material or payment integration is needed.
 - Review the private preview with `node scripts/uag_private_desk.cjs --preview`. The preview lists counts only.
-- Run `python scripts/publish_website_pass4.py --gcloud` for a plan. Match the changed paths and live version against the expected source. The command with `--release-from` and `--approve-digest` publishes only that plan. It preserves the live app and rewrites and adds the participation security and catalogue caching headers. Verify the public routes, API, full manifest and the preserved app after release. For rollback, use the previous Hosting version only after checking for intervening releases.
+- Run `python scripts/publish_website_pass4.py --gcloud` for a plan. Match the changed paths and live version against the expected source. The command with `--release-from` and `--approve-digest` publishes only that plan. It preserves the built client files for rollback, preserves unrelated routes, and closes public app entry and bootstrap URLs with temporary redirects to the ARC Raiders information page. The Flutter catch-all rewrite is removed; the beta API and static public guides/tools are preserved. Public homepage scripts no longer forward old links or installed PWAs to the app. Reopening requires a separate tested release that deliberately reverses the closure in both firebase.json and the overlay publisher. Native apps and separately hosted projects are unaffected. Verify the public routes, API, full manifest and the preserved app after release. For rollback, use the previous Hosting version only after checking for intervening releases.
 
 The two website Functions share the existing registration codebase. Their isolated package contains the two canonical exports from functions/index.js and only uag_beta_registration.js, uag_participation.js, uag_catalogue.json and the deployment/website-beta package files. The workflow documents the staging steps. Never include unrelated secrets. The older five-file publisher is for historical beta releases only.
 
