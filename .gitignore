@@ -71,3 +71,6 @@ Thumbs.db
 /deployment/website-beta/node_modules/
 /uag-beta-functions-deploy/
 /firebase.beta-functions.deploy.json
+
+# Generated and reviewed public-only Hosting config
+/firebase.public-hosting.json
