@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +29,7 @@ void main() {
   });
 
   test(
-    'Firebase Hosting exposes stable clean legal URLs before SPA fallback',
+    'Firebase Hosting exposes stable clean legal URLs without app fallback',
     () {
       final firebase = File('firebase.json').readAsStringSync();
 
@@ -38,12 +39,15 @@ void main() {
       expect(firebase, contains('"source": "/subscriptions-refunds"'));
       expect(firebase, contains('"source": "/support"'));
 
-      final privacyIndex = firebase.indexOf('"source": "/privacy"');
-      final spaFallback = firebase.indexOf(
-        '"source": "!/@(guides|about|public-assets|tools|maps){,/**}"',
-      );
-      expect(privacyIndex, greaterThanOrEqualTo(0));
-      expect(spaFallback, greaterThan(privacyIndex));
+      final hosting = (jsonDecode(firebase) as Map<String, dynamic>)['hosting']
+          as Map<String, dynamic>;
+      final rewrites = (hosting['rewrites'] as List).cast<Map<String, dynamic>>();
+      for (final path in ['/privacy', '/terms', '/subscriptions-refunds', '/support']) {
+        expect(rewrites.singleWhere((rule) => rule['source'] == path)['destination'],
+            '$path.html');
+      }
+      expect(rewrites.any((rule) => rule['destination'] == '/app.html' ||
+          rule['source'] == '**' || rule['source'].toString().startsWith('!/@')), isFalse);
     },
   );
 
