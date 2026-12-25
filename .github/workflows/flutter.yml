@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: 'Type DEPLOY_UAG_PRODUCTION to explicitly authorize live Firebase deployment'
+        description: 'Type DEPLOY_UAG_HOSTING_ONLY for website-only deployment, or DEPLOY_UAG_PRODUCTION for full guarded deployment'
         required: false
         default: ''
         type: string
@@ -46,6 +46,11 @@ jobs:
           flutter build web --release
           dart run tool/generate_web_version.dart --output build/web/version.json
 
+      - name: Certify public-only website staging
+        run: |
+          python3 scripts/test_public_hosting.py
+          python3 scripts/build_public_hosting.py
+
   deploy_production:
     name: Manual Firebase production deployment
     needs: validate
@@ -65,10 +70,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --no-example
 
-      - name: Build verified web bundle
+      - name: Stage verified public-only website
         run: |
-          flutter build web --release
-          dart run tool/generate_web_version.dart --output build/web/version.json
+          python3 scripts/test_public_hosting.py
+          python3 scripts/build_public_hosting.py
 
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
@@ -89,10 +94,40 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
         run: firebase deploy --only firestore:rules,firestore:indexes --project unite-a-gamer --non-interactive
 
-      - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
-          projectId: unite-a-gamer
-          channelId: live
+      - name: Deploy public website only to Firebase Hosting
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: firebase deploy --only hosting --config firebase.public-hosting.json --project unite-a-gamer --non-interactive
+
+  deploy_hosting_only:
+    name: Explicitly authorised public website only
+    needs: validate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY_UAG_HOSTING_ONLY' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Stage verified public-only website
+        run: |
+          python3 scripts/test_public_hosting.py
+          python3 scripts/build_public_hosting.py
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Deploy public website only
+        env:
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_UNITEAGAME }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_CREDENTIALS_JSON" ]; then
+            echo "Firebase service account is not configured."
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$FIREBASE_CREDENTIALS_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          firebase deploy --only hosting --config firebase.public-hosting.json --project unite-a-gamer --non-interactive
