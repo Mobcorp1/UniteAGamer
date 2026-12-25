@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -136,15 +137,27 @@ void main() {
     }
   });
 
-  test('app shell, login routes and Firebase Hosting are preserved', () {
+  test('public hosting preserves the app source but blocks unfinished builds', () {
     final app = File('web/app.html').readAsStringSync();
     expect(app, contains('noindex,follow'));
-    final firebase = File('firebase.json').readAsStringSync();
-    expect(firebase, contains('"destination": "/app.html"'));
-    expect(
-      firebase,
-      contains('!/@(guides|about|public-assets|tools|maps){,/**}'),
-    );
+    final firebase = jsonDecode(File('firebase.json').readAsStringSync())
+        as Map<String, dynamic>;
+    final hosting = firebase['hosting'] as Map<String, dynamic>;
+    final redirects = (hosting['redirects'] as List).cast<Map<String, dynamic>>();
+    for (final route in [
+      '/app', '/app/', '/app.html', '/main.dart.*', '/flutter_bootstrap.js',
+      '/flutter.js', '/manifest.json', '/manifest-uag-v2.json',
+    ]) {
+      expect(
+        redirects.singleWhere((rule) => rule['source'] == route)['destination'],
+        '/arc-raiders/',
+        reason: 'Unfinished app entry must not be public: $route',
+      );
+    }
+    final rewrites = (hosting['rewrites'] as List).cast<Map<String, dynamic>>();
+    expect(rewrites.any((rule) => rule['destination'] == '/app.html'), isFalse);
+    expect(rewrites.any((rule) => rule['source'] == '**' ||
+        rule['source'].toString().startsWith('!/@')), isFalse);
     expect(File('web/public-assets/entry.js').existsSync(), isTrue);
     expect(File('web/public-assets/app-entry.js').existsSync(), isTrue);
   });
