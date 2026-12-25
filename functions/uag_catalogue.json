@@ -55,7 +55,7 @@
     "uag": {
       "group": "gaming",
       "title": "Unite A Gamer",
-      "description": "Find teammates by game, play style and availability.",
+      "description": "A gaming community built around the time you actually have to play. The design combines a personal gaming hub, compatible teammate search, availability planning, game-specific companions and optional family and career spaces. Players choose which parts of the ecosystem to see, rather than sharing every part of their profile.",
       "audience": "Players looking for a team",
       "status": "In Development",
       "interests": [
@@ -65,7 +65,7 @@
     "arc": {
       "group": "gaming",
       "title": "UAG ARC Raiders Hub",
-      "description": "Track blueprints, plan raids and organise trades.",
+      "description": "A companion for ARC Raiders players who want to track their blueprint collection, investigate reported drop locations, plan raid objectives and coordinate duplicate trades. The development build supports owned, missing, duplicate and wanted states, listings, offers and trade sessions. Community intel and matching are being refined. The app is not currently open to public access.",
       "audience": "ARC Raiders players",
       "status": "In Development",
       "interests": [
@@ -75,7 +75,7 @@
     "gta": {
       "group": "gaming",
       "title": "UAG GTA Hub",
-      "description": "Explore the map, filter collectibles and track discoveries.",
+      "description": "An independent GTA companion under development, intended to bring map exploration, discoveries, collections, achievements, saved objectives and short gaming sessions together. Our priorities include finding useful activities near your position, keeping personal progress and helping players decide what to do next. We are preparing a controlled Android testing route rather than opening the unfinished web app.",
       "audience": "GTA players",
       "status": "In Development",
       "interests": [
@@ -85,8 +85,8 @@
     "game-time": {
       "group": "gaming",
       "title": "Game Time",
-      "description": "A proposed project in the gaming and wellbeing collection. Its format is still open.",
-      "audience": "Players",
+      "description": "A parent-led gaming-time concept, also explored as PlayBank. Families could agree daily allowances, earn minutes through approved household tasks, save time for a weekend session and request limited advances. Parents would control schedules, caps and approvals. No console enforcement or child-to-child messaging is promised.",
+      "audience": "Parents and guardians",
       "status": "Concept",
       "interests": [
         "news"
@@ -95,8 +95,8 @@
     "match": {
       "group": "gaming",
       "title": "Match A Gamer",
-      "description": "The teammate search inside Unite A Gamer, with game and communication filters.",
-      "audience": "Players looking for compatible teammates",
+      "description": "Match A Gamer is designed to find compatible adult teammates using the game, mode, platform, cross-play, region, language, communication preference, play style and genuine overlapping availability. A proposed match explains why the session fits before either player shares contact details or sends an invitation.",
+      "audience": "Adult players looking for compatible teammates",
       "status": "In Development",
       "interests": [
         "news"
@@ -105,7 +105,7 @@
     "incognito": {
       "group": "gaming",
       "title": "UAG Incognito",
-      "description": "A UAG gaming concept. No feature list has been announced.",
+      "description": "A proposed privacy-led option to keep discovery and visibility under the player’s control. The design separates gaming identity from personal circumstances and lets adults choose when to appear in discovery rather than making every profile automatically public.",
       "audience": "Players",
       "status": "Concept",
       "interests": [
@@ -115,7 +115,7 @@
     "dose": {
       "group": "gaming",
       "title": "DOSE",
-      "description": "Explore pre-game routines and recipes within Unite A Gamer.",
+      "description": "DOSE explores optional pre-game routines, breaks, reflection and practical food and drink ideas. The four letter themes — dopamine, oxytocin, serotonin and endorphins — organise content, not medical measurements or diagnoses. We are developing simple routines that fit around everyday gaming.",
       "audience": "Players interested in everyday routines",
       "status": "In Development",
       "interests": [
@@ -126,7 +126,7 @@
     "education": {
       "group": "education",
       "title": "Education Programme",
-      "description": "A proposed classroom pilot connecting subjects to games industry roles.",
+      "description": "Careers Through Gaming is a draft cross-curricular programme for schools and colleges. The planned Years 7–11 pilot uses game design, studio business, writing, art, sound, performance, physics, computing and online safety to connect ordinary subjects with future careers. Teacher materials, student activities and assessment resources have been drafted; educators are invited to review them before pilot delivery.",
       "audience": "Teachers and education teams",
       "status": "Seeking Reviewers",
       "interests": [
@@ -138,8 +138,8 @@
     "gig": {
       "group": "education",
       "title": "Gaming Industry Gateway (GIG)",
-      "description": "Proposed learning tracks from role discovery to a portfolio and a studio brief.",
-      "audience": "Students through their school or college",
+      "description": "Gaming Industry Gateway is the proposed candidate-facing career and progression area of the wider UAG ecosystem. The latest design explores skills evidence, transferable experience, portfolio preparation and relevant opportunities for eligible learners and adult jobseekers. Classroom participation would remain separate from recruitment.",
+      "audience": "Age-eligible learners, adult jobseekers and career teams",
       "status": "Concept",
       "interests": [
         "education",
@@ -150,7 +150,7 @@
     "safe": {
       "group": "education",
       "title": "Game Safe",
-      "description": "A draft lesson on spotting scams and reading warning signs in game chat.",
+      "description": "Game Safe is a draft gaming-specific digital safety strand for pupils, families and staff. It explores account security, misleading giveaways, unsafe contact, privacy, online conduct and ways to seek help. Family activities aim to give parents and children shared language for discussing difficult situations without requiring public profiles.",
       "audience": "Teachers and education teams",
       "status": "In Development",
       "interests": [
@@ -162,7 +162,7 @@
     "fuel": {
       "group": "education",
       "title": "UAG Fuel",
-      "description": "Classroom activities around planning food and drink for a gaming session.",
+      "description": "A draft learning strand exploring practical planning for gaming sessions, including water, snacks, breaks and balanced routines. It connects everyday choices with the family activities and publishing projects, with an emphasis on age-appropriate activities and adult supervision where needed.",
       "audience": "Teachers and education teams",
       "status": "In Development",
       "interests": [
@@ -174,7 +174,7 @@
     "young": {
       "group": "publishing",
       "title": "Young Gamer",
-      "description": "An educational series for families to read and practise together.",
+      "description": "A family-focused educational book series designed to make gaming a shared learning experience. Planned themes include practice, teamwork, safe online behaviour, routines and activities children can explore with a parent or carer. Feedback from educators and families will help shape the reading level and activities.",
       "audience": "Parents, carers and educators",
       "status": "Seeking Reviewers",
       "interests": [
@@ -187,7 +187,7 @@
     "dubs": {
       "group": "publishing",
       "title": "How to Get More Dubs Than Mum & Dad",
-      "description": "Play Like a Pro • Young Gamer. A family introduction to learning through play.",
+      "description": "The working Young Gamer title introduces children and adults to better gaming habits through playful, family-friendly learning. It is intended to encourage thoughtful practice and shared play rather than measuring a child by wins. The manuscript and artwork remain private pending review.",
       "audience": "Parents, carers and educators",
       "status": "In Development",
       "interests": [
@@ -200,7 +200,7 @@
     "pro": {
       "group": "publishing",
       "title": "Play Like a Pro",
-      "description": "A series covering the first steps in practice through to competitive team training.",
+      "description": "A planned progression of books and activities from early practice to competitive preparation. Rookie, Pro and Elite are intended to address different levels of player experience, from learning a routine to reviewing performance and practising effectively with a team.",
       "audience": "Players and adult reviewers",
       "status": "Seeking Reviewers",
       "interests": [
@@ -213,7 +213,7 @@
     "rookie": {
       "group": "publishing",
       "title": "Stop Being a Bot",
-      "description": "Rookie • A starting point for building better habits in play.",
+      "description": "The Rookie volume is designed for players who want to move beyond repeating the same mistakes. Its focus is foundational habits, purposeful practice, communication and understanding what to improve, rather than simply spending more time playing.",
       "audience": "Players and adult reviewers",
       "status": "In Development",
       "interests": [
@@ -226,7 +226,7 @@
     "smarter": {
       "group": "publishing",
       "title": "Play Smarter. Win More.",
-      "description": "Pro • Turning individual skills into repeatable performance.",
+      "description": "The Pro volume is intended to help experienced players make practice more deliberate: set a goal, review decisions, look for repeated mistakes and develop more consistent individual and team habits.",
       "audience": "Players and adult reviewers",
       "status": "In Development",
       "interests": [
@@ -239,7 +239,7 @@
     "elite": {
       "group": "publishing",
       "title": "Train Like an Esports Pro",
-      "description": "Elite • Competitive practice for players and teams.",
+      "description": "The Elite volume explores the routines and collaborative preparation used in competitive environments, including structured practice, communication, reviewing performance and managing expectations. It does not promise esports employment or competitive results.",
       "audience": "Players and adult reviewers",
       "status": "In Development",
       "interests": [
@@ -252,7 +252,7 @@
     "unhinged": {
       "group": "publishing",
       "title": "Play Like a Pro • Unhinged",
-      "description": "A separate adult collection with three candid takes on practice, teamwork and competition.",
+      "description": "A separate adult edition of the Play Like a Pro concept, planned with a more candid tone about learning, teamwork and competitive frustration. It is intended for adult readers and is not part of the Young Gamer family collection.",
       "audience": "Adult readers only",
       "status": "In Development",
       "interests": [
@@ -264,7 +264,7 @@
     "recipe": {
       "group": "publishing",
       "title": "Recipe book collections",
-      "description": "Follow new recipe projects and request editorial review access.",
+      "description": "A working collection of approachable recipes and kitchen ideas linked to the DOSE and family-learning projects. The focus is on clear preparation, serving and storage instructions, accessible ingredients and practical routines. Reviewers can express interest in recipe clarity and usability.",
       "audience": "Home cooks and adult reviewers",
       "status": "In Development",
       "interests": [
@@ -277,7 +277,7 @@
     "essential": {
       "group": "publishing",
       "title": "Essential DOSE • Volume 1",
-      "description": "A working recipe collection with equipment, methods and storage notes.",
+      "description": "The first planned Essential DOSE volume collects practical recipes with ingredient lists, equipment, preparation methods and storage notes. The collection is a publishing project rather than a supplement or promise of improved gaming performance.",
       "audience": "Home cooks and adult reviewers",
       "status": "In Development",
       "interests": [
@@ -290,7 +290,7 @@
     "tag": {
       "group": "careers",
       "title": "Talent Across Gaming (TAG)",
-      "description": "A proposed next step for learners ready to share a portfolio with industry.",
+      "description": "Talent Across Gaming is the proposed employer-facing counterpart to Gaming Industry Gateway. Its design explores relevant skills and redacted portfolio evidence before identifying details are shared. Candidate consent, employer verification and age eligibility are intended to be separate from classroom activity.",
       "audience": "Emerging talent and industry teams",
       "status": "Concept",
       "interests": [
@@ -301,7 +301,7 @@
     "creator": {
       "group": "careers",
       "title": "Creator development",
-      "description": "Help shape opportunities to build a body of creative work.",
+      "description": "A proposed route for adults to develop a portfolio of original creative work, explore creator collaborations and contribute to the wider gaming community. Future opportunities may include community events, commentary, editing, production and feedback.",
       "audience": "Adult creators",
       "status": "Concept",
       "interests": [
@@ -312,7 +312,7 @@
     "students": {
       "group": "careers",
       "title": "Student opportunities",
-      "description": "Discuss supervised project briefs through a college or university.",
+      "description": "A planned route for school, college and university staff to discuss supervised briefs, projects and learning opportunities. Possible outputs include game concepts, narrative, art, audio, accessibility reviews and presentations. It does not promise placements or direct recruitment access to children.",
       "audience": "Education teams and adult students",
       "status": "Concept",
       "interests": [
@@ -323,7 +323,7 @@
     "mentoring": {
       "group": "careers",
       "title": "Mentorship",
-      "description": "Explore staff-led group feedback on portfolios and studio challenges.",
+      "description": "Explore supervised feedback from educators and industry contributors on creative and technical portfolios, studio challenges and career exploration. The proposed approach keeps adult employment activity separate from classroom delivery and requires appropriate safeguarding for young people.",
       "audience": "Educators and industry professionals",
       "status": "Concept",
       "interests": [
@@ -334,7 +334,7 @@
     "industry": {
       "group": "careers",
       "title": "Gaming industry partnerships",
-      "description": "Propose a studio brief or a collaboration with Unite A Gamer.",
+      "description": "Invite studios and industry professionals to discuss role profiles, educator-led challenges, career stories, portfolio feedback and other collaborations. No studio relationship, paid opportunity or placement is assumed until agreed.",
       "audience": "Studios and industry professionals",
       "status": "Seeking Partners",
       "interests": [
@@ -344,7 +344,7 @@
     "merch": {
       "group": "clothing",
       "title": "UAG merchandise",
-      "description": "Brand-led merchandise ideas for the gaming community.",
+      "description": "A proposed collection centred on the Unite A Gamer identity and gaming culture. Designers and interested customers can follow product development or discuss a collaboration before any individual range is released.",
       "audience": "Clothing collectors and designers",
       "status": "Concept",
       "interests": [
@@ -355,7 +355,7 @@
     "brum": {
       "group": "clothing",
       "title": "Grand Theft Audacity: Brum",
-      "description": "No cars stolen. Just liberties.",
+      "description": "No cars stolen. Just liberties. A Birmingham-inspired clothing concept within Grand Theft Audacity, exploring regional identity and playful city-specific slogans through streetwear design studies. Products and artwork have not been released.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -366,7 +366,7 @@
     "regional": {
       "group": "clothing",
       "title": "Regional & Neon Signature",
-      "description": "Two design directions for the Grand Theft Audacity collection.",
+      "description": "The Regional direction explores local identities and city-specific ideas; Neon Signature explores a more unified visual treatment across the collection. Both are design studies, not available products.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -377,7 +377,7 @@
     "brum-city": {
       "group": "clothing",
       "title": "Birmingham • Brum",
-      "description": "Regional and Signature design studies for Birmingham.",
+      "description": "A Birmingham design study within the Regional and Neon Signature directions, exploring the city’s identity through original lettering, colour and local character.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -388,7 +388,7 @@
     "manny": {
       "group": "clothing",
       "title": "Manchester • Manny",
-      "description": "Regional and Signature design studies for Manchester.",
+      "description": "A Manchester design study within the same Regional and Neon Signature collection, intended to give the city its own visual identity rather than reuse a generic city design.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -399,7 +399,7 @@
     "scouse": {
       "group": "clothing",
       "title": "Liverpool • Scouse",
-      "description": "Regional and Signature design studies for Liverpool.",
+      "description": "A Liverpool design study within the Regional and Neon Signature collection, exploring its distinct local identity and language through original clothing artwork.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -410,7 +410,7 @@
     "toon": {
       "group": "clothing",
       "title": "Newcastle • Toon",
-      "description": "Regional and Signature design studies for Newcastle.",
+      "description": "A Newcastle design study within the Regional and Neon Signature collection, exploring the Toon identity through region-specific ideas.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -421,7 +421,7 @@
     "big-smoke": {
       "group": "clothing",
       "title": "London • Big Smoke",
-      "description": "Regional and Signature design studies for London.",
+      "description": "A London design study within the Regional and Neon Signature collection, exploring the Big Smoke identity as part of the planned city range.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -432,7 +432,7 @@
     "glesga": {
       "group": "clothing",
       "title": "Glasgow • Glesga",
-      "description": "Regional and Signature design studies for Glasgow.",
+      "description": "A Glasgow design study within the Regional and Neon Signature collection, exploring regional identity and language through original design concepts.",
       "audience": "Clothing collectors and designers",
       "status": "In Development",
       "interests": [
@@ -443,7 +443,7 @@
     "football": {
       "group": "clothing",
       "title": "Football-inspired collections",
-      "description": "Ideas exploring football culture. No club affiliation or licensed range is announced.",
+      "description": "A concept for clothing influenced by the culture of football and supporters, rather than a licensed club range. No club partnership, team badge use or product availability is announced.",
       "audience": "Clothing collectors and designers",
       "status": "Concept",
       "interests": [
@@ -454,7 +454,7 @@
     "honest": {
       "group": "clothing",
       "title": "Offensively Honest",
-      "description": "A proposed standalone clothing concept.",
+      "description": "A standalone adult clothing concept exploring direct, irreverent humour and slogan-led designs. The range, artwork and release dates remain subject to development and review.",
       "audience": "Adult clothing collectors",
       "status": "Concept",
       "interests": [
@@ -465,7 +465,7 @@
     "family": {
       "group": "clothing",
       "title": "Gamer parent & babywear",
-      "description": "Family clothing and slogan design studies.",
+      "description": "A planned family clothing and babywear concept built around shared gaming culture and original family-oriented slogans, with parents and guardians as the audience.",
       "audience": "Parents and guardians",
       "status": "In Development",
       "interests": [
@@ -476,8 +476,8 @@
     "rooty": {
       "group": "mobcorp",
       "title": "Rooty",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A grassroots football management concept for teams and clubs: bring practical information about members, availability, subscriptions and team organisation together. The format, availability and commercial model are still being explored.",
+      "audience": "Grassroots football clubs and organisers",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -487,8 +487,8 @@
     "tactix": {
       "group": "mobcorp",
       "title": "Tactix",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A football tactics concept intended to help coaches organise and communicate team ideas, player positioning and tactical plans before a match. It remains an early product idea.",
+      "audience": "Football coaches and team organisers",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -498,8 +498,8 @@
     "progress": {
       "group": "mobcorp",
       "title": "Track Your Progression",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A player-development concept for grassroots football, exploring how players could keep track of their progression over time and reflect on improvements rather than relying on a single performance snapshot.",
+      "audience": "Football players and coaches",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -509,8 +509,8 @@
     "reports": {
       "group": "mobcorp",
       "title": "Player Reports",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A football performance reporting concept, intended to help capture relevant player and team observations in a structured format for coaches and players to review.",
+      "audience": "Football coaches and players",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -520,8 +520,8 @@
     "sub": {
       "group": "mobcorp",
       "title": "Sub Tracker",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A grassroots football administration concept exploring subscription and team-management tracking. Its purpose is to reduce the manual work involved in understanding what has been recorded and what still needs attention.",
+      "audience": "Grassroots team administrators",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -531,8 +531,8 @@
     "area": {
       "group": "mobcorp",
       "title": "Area Squad",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A local football concept exploring how people could discover grassroots teams and activity in their area. The exact discovery and participation model remains open.",
+      "audience": "Grassroots football players and organisers",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -542,8 +542,8 @@
     "next": {
       "group": "mobcorp",
       "title": "Find Players / Next Match",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A grassroots football matchmaking concept to help teams and players discover suitable participation opportunities, including finding available players and arranging a next match.",
+      "audience": "Grassroots teams and players",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -553,8 +553,8 @@
     "footy": {
       "group": "mobcorp",
       "title": "UAG x Footy",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A proposed bridge between Unite A Gamer and football culture, bringing together shared sporting interests and the wider gaming community. Its format is not yet decided.",
+      "audience": "Football fans and gaming communities",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -564,8 +564,8 @@
     "oso": {
       "group": "mobcorp",
       "title": "OSO – Our Special Occasion",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "Our Special Occasion is an event organisation concept for invitations, RSVPs and the details guests need in one place, with the aim of making private occasions simpler to arrange.",
+      "audience": "Adult event organisers",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -575,8 +575,8 @@
     "scrap": {
       "group": "mobcorp",
       "title": "ScrapIt / Scrapman",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A proposed photo-based collection and recycling service concept: explore whether a person could describe an unwanted item with a photo and arrange an appropriate collection. Collection providers, eligibility and service coverage are unconfirmed.",
+      "audience": "Households and potential collection partners",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -586,8 +586,8 @@
     "date": {
       "group": "mobcorp",
       "title": "Date My Mate",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "An early dating concept for adults. Its introduction process, matching model, privacy controls and availability remain to be established before any service could launch.",
+      "audience": "Adults interested in introductions",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -597,8 +597,8 @@
     "confessions": {
       "group": "mobcorp",
       "title": "Koffing / Confessions",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "An early anonymous emotional-sharing concept. The proposal explores a space for people to express experiences without using their public identity; moderation, privacy and support boundaries would need to be designed before any launch.",
+      "audience": "Adult users and potential safety partners",
       "status": "Concept",
       "interests": [
         "portfolio",
@@ -608,8 +608,8 @@
     "holiday": {
       "group": "mobcorp",
       "title": "Holiday Hub",
-      "description": "MobCorp pipeline concept. Scope and availability have yet to be announced.",
-      "audience": "Adults following MobCorp projects",
+      "description": "A holiday and caravan rental concept exploring simpler discovery of suitable stays and the practical information travellers or owners need. It has not launched or accepted bookings.",
+      "audience": "Holidaymakers and accommodation partners",
       "status": "Concept",
       "interests": [
         "portfolio",
